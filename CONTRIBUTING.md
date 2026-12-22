@@ -24,7 +24,7 @@ a SwiftPM checksum pointing at the zipped GitHub release asset. Only the release
 tag contains the remote binary URL. If GitHub fails after Maven succeeds, recover
 the GitHub release separately to avoid publishing the same Maven version twice.
 
-Each Apple platform and architecture is declared in the build convention plugin.
+Each Apple platform and architecture is declared in `kntp/build.gradle.kts`.
 One XCFramework packages the slices. The compatibility job discovers installed
 stable Xcodes and SDKs on macos-latest weekly. PRs and merge groups run
 the same probe on the Mac build runner. Each compiler type-checks
