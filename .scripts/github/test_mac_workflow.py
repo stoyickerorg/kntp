@@ -49,8 +49,13 @@ class MacWorkflowTest(unittest.TestCase):
 
         self.check_barrier(["success", "skipped", "skipped", "skipped"], False, "failure")
 
-    def check_barrier(self, results, expected, portable="success"):
+        for job in ("LINUX_X64", "LINUX_ARM64"):
+            self.check_barrier(["success", "skipped", "skipped", "skipped"], False, **{job: "failure"})
+
+    def check_barrier(self, results, expected, portable="success", **overrides):
         with self.subTest(results=results):
             run = subprocess.run(["bash", "-e", "-c", self.script],
-                                 env={"PORTABLE": portable, "RESULTS": " ".join(results)}, capture_output=True)
+                                 env={"PORTABLE": portable, "RESULTS": " ".join(results),
+                                      "LINUX_X64": "success", "LINUX_ARM64": "success", **overrides},
+                                 capture_output=True)
             self.assertEqual(run.returncode, 0 if expected else 1, run.stderr)
