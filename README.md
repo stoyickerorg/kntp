@@ -32,7 +32,8 @@ dependencies: [
 ]
 ```
 
-The Swift module and Objective-C prefix are `KNTP`.
+Add the `KNTP` product to your target and use `import KNTP`. The standalone
+Objective-C framework retains its `KNTP` prefix.
 
 </details>
 
@@ -50,9 +51,37 @@ epoch as a Kotlin Duration.
 Use `SynchronizedSNTPClient(NTPServer("time.google.com"))` to start
 polling immediately. Stop it when the client is no longer needed.
 
-Swift and Objective-C use integer milliseconds for all timeouts, intervals and epoch
-values. Use `currentEpochTimeMs` for a nullable number or await `epochTimeMs()`.
-For example, pass 64000 for a 64-second synchronization interval.
+In Kotlin, import `io.github.stoyickerorg.kntp.SynchronizedSNTPClient` to use the
+factory. It returns an ordinary `SNTPClient`. Synchronization starts asynchronously.
+
+### Swift
+
+Use the Swift package inside an async throwing function.
+
+```swift
+import KNTP
+
+let client = SynchronizedSNTPClient(NTPServer(hostName: "time.google.com"))
+defer { client.disableSynchronization() }
+
+let immediate: Int64? = client.currentEpochTimeMs
+let time: Int64 = try await client.epochTimeMs()
+```
+
+Both reads return Unix milliseconds. The immediate read is `nil` until the
+first successful synchronization or backup restore. The async method waits
+for an estimate and requires iOS 13, tvOS 13 or macOS 11.
+
+Use `SNTPClient(server)` to start with synchronization disabled. Both forms
+accept multiple servers or an array using `ntpServers:`. The interval defaults
+to 64 seconds and the backup path to `nil`, as in Kotlin. For example, to
+override just the read timeout and synchronization interval:
+
+```swift
+let server = NTPServer(hostName: "time.google.com", queryReadTimeoutMs: 1_500)
+let client = SNTPClient(ntpServers: [server], synchronizationIntervalMs: 30_000)
+client.enableSynchronization()
+```
 
 ## Linux
 
