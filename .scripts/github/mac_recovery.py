@@ -58,7 +58,7 @@ def allocation_failure(job, api):
 
 def queue_retry(run_id, attempt, sha, name, api=github):
     """Authorize only the immediate next job in this live merge group."""
-    if name not in ("build", "retry-1", "retry-2"):
+    if name not in ("Apple tests", "build", "retry-1", "retry-2"):
         return False
     path = f"actions/runs/{run_id}"
     data = api(path + f"/attempts/{attempt}/jobs?per_page=100")

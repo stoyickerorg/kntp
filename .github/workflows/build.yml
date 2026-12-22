@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Apple tests
     runs-on: macos-26
     outputs: &mac-outputs
       swift: ${{ steps.probe.outcome }}
@@ -28,7 +29,8 @@ jobs:
         run: |
           ./gradlew -Pversion="$VERSION" :kntp:assembleKNTPReleaseXCFramework
           .scripts/github/package-apple.sh
-  portable:
+  jvm-android:
+    name: JVM and Android checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,20 +44,31 @@ jobs:
       - run: python3 .scripts/github/check-jvm.py kntp/build/libs/kntp-jvm.jar kntp/build/outputs/aar/kntp.aar
       - run: python3 .scripts/github/check-dependencies.py
       - run: ./gradlew :kntp:jvmTest -PtestJava=8 -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64
-  linux:
+  linux-x64:
+    name: Linux x64 tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/runGradleTask
         with:
-          task: :kntp:linuxX64Test :kntp:linkDebugTestLinuxArm64
+          task: :kntp:linuxX64Test
+  build-linux-arm64:
+    name: Build Linux arm64 tests
+    # Kotlin/Native cross-compiles on x64. Only the test executable needs an arm64 runner.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/runGradleTask
+        with:
+          task: :kntp:linkDebugTestLinuxArm64
       - uses: actions/upload-artifact@v4
         with:
           name: linux-arm64-test
           path: kntp/build/bin/linuxArm64/debugTest/test.kexe
           if-no-files-found: error
   linux-arm64:
-    needs: linux
+    name: Linux arm64 tests
+    needs: build-linux-arm64
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/download-artifact@v4
@@ -77,7 +90,7 @@ jobs:
       actions: read
       checks: read
     env:
-      PREVIOUS_JOB: build
+      PREVIOUS_JOB: Apple tests
     steps: &inspect-steps
       - uses: actions/checkout@v7
         with:
@@ -140,13 +153,13 @@ jobs:
   barrier-build:
     if: always()
     runs-on: ubuntu-latest
-    needs: [build, retry-1, retry-2, retry-3, portable, linux, linux-arm64]
+    needs: [build, retry-1, retry-2, retry-3, jvm-android, linux-x64, build-linux-arm64, linux-arm64]
     steps:
       - name: Require a successful Mac build
         env:
-          LINUX_X64: ${{ needs.linux.result }}
+          LINUX_X64: ${{ needs.linux-x64.result }}
           LINUX_ARM64: ${{ needs.linux-arm64.result }}
-          PORTABLE: ${{ needs.portable.result }}
+          PORTABLE: ${{ needs.jvm-android.result }}
           RESULTS: ${{ needs.build.result }} ${{ needs.retry-1.result }} ${{ needs.retry-2.result }} ${{ needs.retry-3.result }}
         shell: bash
         run: |
