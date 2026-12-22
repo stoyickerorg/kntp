@@ -1,5 +1,8 @@
 ### Contributing code
 
+See [the merge policy](.github/MERGING.md) for queue settings, required
+reviews and how to check live rules without modifying them.
+
 1. Fork the repository.
 2. Create your branch.
 3. Commit your changes.
