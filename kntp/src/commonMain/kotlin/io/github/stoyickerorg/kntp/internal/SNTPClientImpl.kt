@@ -19,7 +19,6 @@ constructor(
   private val mutableState: MutableState = MutableState(),
   private val synchronizationResultProcessor: SynchronizationResultProcessor =
     SynchronizationResultProcessor(
-      mutableState,
       backupFilePath,
     ),
   private val operationCoordinator: OperationCoordinator =
@@ -42,12 +41,8 @@ constructor(
 
   suspend fun epochTime(): Duration {
     currentEpochTime?.let { return it }
-    synchronizationResultProcessor.firstSynchronizationLock
-      .apply {
-        lock()
-        unlock()
-      }
-    return currentEpochTime!!
+    val (time, reference) = synchronizationResultProcessor.awaitResult()
+    return time - reference + referenceClock.referenceEpochTime
   }
 
   fun enableSynchronization() = operationCoordinator.dispatchStartSync()
