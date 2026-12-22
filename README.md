@@ -53,3 +53,10 @@ polling immediately. Stop it when the client is no longer needed.
 Swift and Objective-C use integer milliseconds for all timeouts, intervals and epoch
 values. Use `currentEpochTimeMs` for a nullable number or await `epochTimeMs()`.
 For example, pass 64000 for a 64-second synchronization interval.
+
+## Linux
+
+The Kotlin Multiplatform dependency selects Linux x64 and arm64 automatically.
+These targets use glibc, POSIX address resolution and connected UDP sockets.
+Blocking system DNS resolution can outlast the configured timeout. Socket reads
+check cancellation between nonblocking receives. See [the target policy](COMPATIBILITY.md).
