@@ -62,7 +62,7 @@ def check(framework, source):
             version = "11.0" if platform == "macos" else "12.0"
             if variant and arch == "arm64":
                 version = "14.0"
-            binary = folder / "KNTP.framework" / "KNTP"
+            binary = folder / "KNTPCore.framework" / "KNTPCore"
             headers = subprocess.check_output(
                 ["xcrun", "otool", "-arch", arch, "-l", binary], text=True, env=env
             )
@@ -75,14 +75,31 @@ def check(framework, source):
             if variant:
                 target += "-" + variant
             print(app.name, target, flush=True)
-            subprocess.run([
-                "xcrun", "--sdk", sdk, "swiftc", "-typecheck", "-target", target,
-                "-sdk", sdk_info(sdk, "--show-sdk-path"), "-F", folder, source,
+            compiler = [
+                "xcrun", "--sdk", sdk, "swiftc", "-target", target,
+                "-sdk", sdk_info(sdk, "--show-sdk-path"), "-F", folder,
+            ]
+            # Import the overlay from a separate compilation unit as a consumer would.
+            module = source.parent / "KNTP.swiftmodule"
+            subprocess.run(compiler + [
+                "-emit-module", "-module-name", "KNTP", "-emit-module-path", module,
+                *sorted(Path("Sources/KNTP").glob("*.swift")),
+            ], env=env, check=True)
+            subprocess.run(compiler + [
+                "-typecheck", "-I", source.parent, source,
             ], env=env, check=True)
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "Probe.swift"
-        probe.write_text("import KNTP\nfunc read(_ client: SNTPClient) { _ = client.currentEpochTimeMs }\n")
-        check(Path("KNTP.xcframework"), probe)
+        # Compile the published usage example, including the nullable numeric bridge.
+        readme = Path("README.md").read_text()
+        example = readme.split("```swift\nimport KNTP\n", 1)[1].split("```", 1)[0]
+        probe.write_text(
+            "import KNTP\n"
+            "@available(iOS 13, tvOS 13, macOS 11, *)\n"
+            "func read() async throws {\n" + example +
+            "\n_ = (immediate, time)\n}\n"
+        )
+        check(Path("KNTPCore.xcframework"), probe)
