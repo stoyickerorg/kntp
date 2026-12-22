@@ -32,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: python3 .scripts/github/check-dependencies.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -41,6 +40,7 @@ jobs:
         with:
           task: :kntp:jvmTest :kntp:jvmJar :kntp:bundleAndroidMainAar :samples-multiplatform-kotlin-android:assembleDebug :samples-multiplatform-kotlin-jvm:compileKotlinJvm
       - run: python3 .scripts/github/check-jvm.py kntp/build/libs/kntp-jvm.jar kntp/build/outputs/aar/kntp.aar
+      - run: python3 .scripts/github/check-dependencies.py
       - run: ./gradlew :kntp:jvmTest -PtestJava=8 -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64
   linux:
     runs-on: ubuntu-latest
