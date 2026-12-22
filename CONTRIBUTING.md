@@ -37,3 +37,18 @@ the same probe on the Mac build runner. Each compiler type-checks
 the Swift API for every packaged architecture. This checks SDK compatibility,
 not runtime behavior on every OS version. For a new platform, extend the SDK map
 in `.scripts/github/check-apple.py` alongside the Kotlin targets.
+
+## Test the Swift package
+
+On an Apple silicon Mac, run the following from the repository root.
+
+```sh
+./gradlew -PswiftPackage -Pversion=1.0.0 :kntp:assembleKNTPCoreReleaseXCFramework
+ditto kntp/build/XCFrameworks/release/KNTPCore.xcframework KNTPCore.xcframework
+swift test
+python3 .scripts/github/check-apple.py
+```
+
+The SwiftPM product exposes the Swift sources in `Sources/KNTP`. The
+`-PswiftPackage` flag gives the binary its own module name so that Swift callers
+only import `KNTP`. Standalone builds use the original `KNTP` framework name.
