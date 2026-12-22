@@ -14,7 +14,7 @@ import okio.IOException
 internal class SyncSingular(
   private val ntpServers: Iterable<NTPServer>,
   private val ntpExchangeCoordinator: NTPExchangeCoordinator,
-  private val referenceClock: KotlinXDateTimeSystemClock,
+  private val referenceClock: ReferenceClock,
   private val synchronizationResultProcessor: SynchronizationResultProcessor,
   private val hostNameResolver: HostNameResolver = HostNameResolver(),
 ) {

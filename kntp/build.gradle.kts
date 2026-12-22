@@ -21,7 +21,6 @@ kotlin {
     jvmTest.dependencies { implementation(libs.kotlinx.coroutines.test) }
     commonMain.dependencies {
       implementation(libs.kotlinx.coroutines.core)
-      implementation(libs.kotlinx.datetime)
       implementation(libs.kotlinx.serialization.json.okio)
       implementation(libs.okio)
     }
