@@ -40,16 +40,13 @@ def main():
     live = api(repo)
     main, reviews = [json.loads(Path(f".github/rulesets/{name}.json").read_text())
                      for name in ("main", "reviews")]
-    owner = [{"actor_type": "User", "actor_id": 1732935, "bypass_mode": "pull_request"}]
-    if main["bypass_actors"] or reviews["bypass_actors"] != owner:
-        raise SystemExit("Only stoyicker may bypass reviews and the queue through a PR")
+    if main["bypass_actors"] or reviews["bypass_actors"]:
+        raise SystemExit("Neither managed ruleset may grant bypass access")
     if [rule["type"] for rule in reviews["rules"]] != ["pull_request"]:
         raise SystemExit("Keep non-bypassable protections in main.json")
     if config["queue_enabled"]:
         if live["owner"]["type"] != "Organization":
             raise SystemExit("GitHub requires organization ownership for merge queues")
-        # A queue cannot use the submitter's approval exception. Allow the same
-        # owner to merge directly, with strict status checks still enforced.
         reviews["rules"].append({"type": "merge_queue", "parameters": config["queue"]})
 
     endpoint = repo + "/rulesets"
@@ -63,6 +60,9 @@ def main():
             drift.append("repository merge settings")
     for policy in (reviews, main):
         ids = [row["id"] for row in existing if row["name"] == policy["name"]]
+        if policy is reviews and not ids:
+            # Rename the original review ruleset in place.
+            ids = [row["id"] for row in existing if row["name"] == "Require an approval on main with PR-only admin bypass"]
         if len(ids) > 1:
             raise SystemExit("Ambiguous ruleset name: " + policy["name"])
         path = f"{endpoint}/{ids[0]}" if ids else endpoint

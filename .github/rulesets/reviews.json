@@ -1,5 +1,5 @@
 {
-  "name": "Require an approval on main with PR-only admin bypass",
+  "name": "Require approval and the merge queue on main",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
@@ -10,13 +10,7 @@
       "exclude": []
     }
   },
-  "bypass_actors": [
-    {
-      "actor_type": "User",
-      "actor_id": 1732935,
-      "bypass_mode": "pull_request"
-    }
-  ],
+  "bypass_actors": [],
   "rules": [
     {
       "type": "pull_request",
