@@ -9,6 +9,7 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.pin
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CompletableDeferred
+import okio.IOException
 import platform.Network.nw_connection_create
 import platform.Network.nw_connection_force_cancel
 import platform.Network.nw_connection_receive
@@ -47,7 +48,9 @@ internal actual class NTPUDPSocketOperations {
       }
     }
     nw_connection_start(connection)
-    check(connectionStateDeferred.await() == nw_connection_state_ready)
+    if (connectionStateDeferred.await() != nw_connection_state_ready) {
+      throw IOException("UDP connection failed")
+    }
   }
 
   actual suspend fun exchange(buffer: ByteArray) {
@@ -66,7 +69,7 @@ internal actual class NTPUDPSocketOperations {
       true,
     ) {
       if (it != null) {
-        connectionReceptionDeferred.completeExceptionally(IllegalStateException("Send failed"))
+        connectionReceptionDeferred.completeExceptionally(IOException("Send failed"))
       }
     }
     nw_connection_receive(
@@ -75,13 +78,15 @@ internal actual class NTPUDPSocketOperations {
       buffer.size.convert(),
     ) { content: dispatch_data_t, _, _, error: nw_error_t ->
       if (error != null || content == null) {
-        connectionReceptionDeferred.completeExceptionally(IllegalStateException("Receive failed"))
+        connectionReceptionDeferred.completeExceptionally(IOException("Receive failed"))
         return@nw_connection_receive
       }
       connectionReceptionDeferred.complete(content)
     }
     val receivedData = connectionReceptionDeferred.await()
-    check(dispatch_data_get_size(receivedData).toLong() == buffer.size.toLong())
+    if (dispatch_data_get_size(receivedData).toLong() != buffer.size.toLong()) {
+      throw IOException("Invalid NTP response length")
+    }
     buffer.usePinned {
       dispatch_data_apply(receivedData) { _, offset, src, size ->
         memcpy(it.addressOf(offset.toInt()), src, size)

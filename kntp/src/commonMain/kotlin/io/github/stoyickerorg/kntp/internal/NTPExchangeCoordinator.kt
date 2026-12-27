@@ -3,7 +3,8 @@ package io.github.stoyickerorg.kntp.internal
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import okio.IOException
 import kotlin.time.Duration
 
 internal class NTPExchangeCoordinator(
@@ -19,22 +20,22 @@ internal class NTPExchangeCoordinator(
   ): NTPExchangeResult? {
     val ntpUdpSocketOperations = NTPUDPSocketOperations()
     return try {
-      withTimeout(connectTimeout) {
+      withTimeoutOrNull(connectTimeout) {
         ntpUdpSocketOperations.prepare(address, NTP_PORT_NUMBER)
-      }
+      } ?: return null
       val ntpPacket = NTPPacket(versionNumber = ntpVersion.toInt(), mode = NTP_MODE_CLIENT)
       val requestTime = referenceClock.referenceEpochTime
       ntpPacket.transmitTimestamp = EpochTimestamp(requestTime).asNTPTimestamp
       val buffer = ntpPacketSerializer(ntpPacket)
-      withTimeout(queryReadTimeout) {
+      withTimeoutOrNull(queryReadTimeout) {
         ntpUdpSocketOperations.exchange(buffer)
-      }
+      } ?: return null
       val returnTime = referenceClock.referenceEpochTime
       ntpPacketDeserializer(buffer)?.takeIf {
         it.originateTimestamp == ntpPacket.transmitTimestamp &&
           it.transmitTimestamp.bits != 0L
       }?.let { NTPExchangeResult(returnTime, it) }
-    } catch (_: Exception) {
+    } catch (_: IOException) {
       currentCoroutineContext().ensureActive()
       null
     } finally {
