@@ -16,3 +16,6 @@ that differ. It leaves unrelated rulesets and classic protections alone.
 In the isolated [queue test](https://github.com/stoyickerorg/kntp/pull/37)
 GitHub rewrote an up-to-date signed commit as an unsigned commit. Requiring
 signed commits on the destination would conflict with rebase merging.
+
+GitHub dismisses stale approvals when the reviewed diff changes, including
+changes introduced by a new merge base. Last-push approval stays disabled.
