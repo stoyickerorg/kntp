@@ -40,7 +40,6 @@ Version numbers can be found under [Releases](https://github.com/stoyickerorg/kn
 
 ## Usage
 
-Create your `SNTPClient` via its constructor. Its API allows you to toggle synchronization (starts
 Construct `SNTPClient(NTPServer("time.google.com"))` with synchronization off.
 Call `enableSynchronization()` to start polling and `disableSynchronization()` to stop.
 Read `client.currentEpochTime` for the latest estimate or null. In a coroutine,
