@@ -2,6 +2,7 @@
 package io.github.stoyickerorg.kntp.internal
 
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -26,9 +27,9 @@ internal actual class NTPUDPSocketOperations {
         val packet = DatagramPacket(buffer, buffer.size)
         socket.send(packet)
         socket.receive(packet)
-        check(packet.length == buffer.size) { "Truncated NTP response" }
+        if (packet.length != buffer.size) throw IOException("Truncated NTP response")
         continuation.resume(Unit)
-      } catch (e: Exception) {
+      } catch (e: IOException) {
         continuation.resumeWithException(e)
       }
     }

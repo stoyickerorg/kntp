@@ -9,6 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import okio.IOException
 
 internal class SyncSingular(
   private val ntpServers: Iterable<NTPServer>,
@@ -40,44 +41,45 @@ internal class SyncSingular(
   }
 
   private suspend fun pickNTPPacketWithShortestRoundTrip(ntpServer: NTPServer) = with(ntpServer) {
-    try {
+    val addresses = try {
       hostNameResolver(
         hostName,
         dnsResolutionTimeout,
         ProtocolFamily.INET in protocolFamilies,
         ProtocolFamily.INET6 in protocolFamilies,
-      ).map { resolvedName ->
-        (1..queriesPerResolvedAddress).mapNotNull {
-          val ret = ntpExchangeCoordinator(
-            resolvedName,
-            queryConnectTimeout,
-            queryReadTimeout,
-            when (ntpVersion) {
-              NTPVersion.ZERO -> 0U
-              NTPVersion.ONE -> 1U
-              NTPVersion.TWO -> 2U
-              NTPVersion.THREE -> 3U
-              NTPVersion.FOUR -> 4U
-            },
-          )
-          if (it != queriesPerResolvedAddress) {
-            delay(waitBetweenResolvedAddressQueries)
-          }
-          if (
-            ret?.ntpPacket?.run { rootDelay <= maxRootDelay && rootDispersion <= maxRootDispersion }
-            == true
-          ) {
-            ret
-          } else {
-            null
-          }
-        }
-          .takeIf { it.isNotEmpty() }
-          ?.minBy { it.roundTripDelay }
-      }
-    } catch (_: Exception) {
+      )
+    } catch (_: IOException) {
       currentCoroutineContext().ensureActive()
-      emptySet()
+      return@with emptySet()
+    }
+    addresses.map { resolvedName ->
+      (1..queriesPerResolvedAddress).mapNotNull {
+        val ret = ntpExchangeCoordinator(
+          resolvedName,
+          queryConnectTimeout,
+          queryReadTimeout,
+          when (ntpVersion) {
+            NTPVersion.ZERO -> 0U
+            NTPVersion.ONE -> 1U
+            NTPVersion.TWO -> 2U
+            NTPVersion.THREE -> 3U
+            NTPVersion.FOUR -> 4U
+          },
+        )
+        if (it != queriesPerResolvedAddress) {
+          delay(waitBetweenResolvedAddressQueries)
+        }
+        if (
+          ret?.ntpPacket?.run { rootDelay <= maxRootDelay && rootDispersion <= maxRootDispersion }
+          == true
+        ) {
+          ret
+        } else {
+          null
+        }
+      }
+        .takeIf { it.isNotEmpty() }
+        ?.minBy { it.roundTripDelay }
     }
   }
 }
