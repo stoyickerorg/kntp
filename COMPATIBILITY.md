@@ -1,6 +1,7 @@
 # kntp compatibility policy
 
-These are library targets. A sample app can require a newer runtime.
+These are the initial library targets for kntp on Kotlin 2.5. A sample app
+can require a newer runtime.
 
 | Publication | Minimum runtime goal | Architectures |
 | --- | --- | --- |
@@ -8,15 +9,15 @@ These are library targets. A sample app can require a newer runtime.
 | Android | API 21 | AAR, no bundled native libraries |
 | Linux | Kotlin/Native with glibc | x86_64 and arm64 |
 | iOS | 12 on device, 14 on Apple silicon simulator | arm64 devices, arm64 and x86_64 simulators |
-| tvOS | 12 on device, 14 on Apple silicon simulator | arm64 devices, arm64 and x86_64 simulators |
-| macOS | 11 | arm64 and x86_64 |
+| tvOS | 12 on device, 14 on Apple silicon simulator | arm64 devices and simulators |
+| macOS | 11 | arm64 |
 
 The minimums are release requirements. Passing compile checks alone does not
 demonstrate runtime support. Test on the oldest available and latest runtimes
-before claiming a new minimum. Keep Intel artifacts until their removal is
-announced in release notes and shipped in a major release. Changing a minimum
-OS or JVM requirement also requires a major release. Record a replacement or
-last compatible release for consumers.
+before claiming a new minimum. After the first release, announce target removals
+and increases to minimum runtime versions in the release notes and ship
+them in a major release. Document a replacement or the last compatible
+release for affected consumers.
 
 Check each native dependency's published variants before changing versions.
 Build on Apple silicon for Apple platforms. A single XCFramework contains all

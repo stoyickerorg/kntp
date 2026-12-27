@@ -27,13 +27,11 @@ kotlin {
   val frameworkName = if (providers.gradleProperty("swiftPackage").isPresent) "KNTPCore" else "KNTP"
   val framework = XCFramework(frameworkName)
   listOf(
-    macosX64(),
     macosArm64(),
     iosX64(),
     iosArm64(),
     iosSimulatorArm64(),
     tvosSimulatorArm64(),
-    tvosX64(),
     tvosArm64(),
   ).forEach { target ->
     target.compilations.getByName("main").cinterops.create("NetworkFrameworkWorkaround")
@@ -119,12 +117,10 @@ tasks.named<Test>("jvmTest") {
 }
 
 val appleArtifacts = listOf(
-  "macosx64",
   "macosarm64",
   "iosx64",
   "iosarm64",
   "iossimulatorarm64",
-  "tvosx64",
   "tvosarm64",
   "tvossimulatorarm64",
 )
