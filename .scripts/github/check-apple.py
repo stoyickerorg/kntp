@@ -84,5 +84,5 @@ def check(framework, source):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "Probe.swift"
-        probe.write_text("import KNTP\nfunc read(_ client: SNTPClient) { _ = client.epochTimeOrNullMs }\n")
+        probe.write_text("import KNTP\nfunc read(_ client: SNTPClient) { _ = client.currentEpochTimeMs }\n")
         check(Path("KNTP.xcframework"), probe)
