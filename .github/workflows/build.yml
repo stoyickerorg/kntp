@@ -29,9 +29,11 @@ jobs:
 
   # Keep the required barrier pending across allocation failures. A new job
   # runs only after a read-only check of the previous job and queue ref.
+  # Unassigned runners can report 'abandoned' here and 'cancelled' via REST.
+  # The inspector still requires an explicit runner acquisition failure.
   inspect-1:
     needs: build
-    if: always() && github.event_name == 'merge_group' && needs.build.result == 'cancelled'
+    if: always() && github.event_name == 'merge_group' && (needs.build.result == 'cancelled' || needs.build.result == 'abandoned')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: &inspect-permissions
@@ -57,7 +59,7 @@ jobs:
 
   inspect-2:
     needs: retry-1
-    if: always() && github.event_name == 'merge_group' && needs.retry-1.result == 'cancelled'
+    if: always() && github.event_name == 'merge_group' && (needs.retry-1.result == 'cancelled' || needs.retry-1.result == 'abandoned')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: *inspect-permissions
@@ -72,7 +74,7 @@ jobs:
 
   inspect-3:
     needs: retry-2
-    if: always() && github.event_name == 'merge_group' && needs.retry-2.result == 'cancelled'
+    if: always() && github.event_name == 'merge_group' && (needs.retry-2.result == 'cancelled' || needs.retry-2.result == 'abandoned')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: *inspect-permissions
@@ -92,11 +94,12 @@ jobs:
     steps:
       - name: Require a successful Mac build
         env:
+          PORTABLE: ${{ needs.portable.result }}
           RESULTS: ${{ needs.build.result }} ${{ needs.retry-1.result }} ${{ needs.retry-2.result }} ${{ needs.retry-3.result }}
+        shell: bash
         run: |
-          test "${{ needs.portable.result }}" = success
-
-          case "$RESULTS" in
+          test "$PORTABLE" = success
+          case "${RESULTS//abandoned/cancelled}" in
             "success skipped skipped skipped" | "cancelled success skipped skipped" | \
             "cancelled cancelled success skipped" | "cancelled cancelled cancelled success") exit 0 ;;
             *) echo "No successful Mac build ($RESULTS)" >&2; exit 1 ;;
