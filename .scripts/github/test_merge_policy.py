@@ -67,14 +67,14 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(policy["bypass_actors"], [])
 
     def test_move_queue_without_exempting_ci(self):
-        self.rules[0]["rules"][-1]["parameters"]["strict_required_status_checks_policy"] = False
+        self.rules[0]["rules"][-1]["parameters"]["strict_required_status_checks_policy"] = True
         self.rules[0]["rules"].append(self.rules[1]["rules"].pop())
         self.run_policy()
         reviews, main = [body for _, _, body in self.writes]
         self.assertIn("merge_queue", {r["type"] for r in reviews["rules"]})
         self.assertEqual(main["bypass_actors"], [])
         checks = next(r["parameters"] for r in main["rules"] if r["type"] == "required_status_checks")
-        self.assertTrue(checks["strict_required_status_checks_policy"])
+        self.assertFalse(checks["strict_required_status_checks_policy"])
         self.assertEqual({c["context"] for c in checks["required_status_checks"]},
                          {"barrier-build", "ktlint", "codeql"})
         scanning = next(r["parameters"] for r in main["rules"] if r["type"] == "code_scanning")
