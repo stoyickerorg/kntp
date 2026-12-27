@@ -22,15 +22,15 @@ internal class NTPExchangeCoordinator(
       }
       val ntpPacket = NTPPacket(versionNumber = ntpVersion.toInt(), mode = NTP_MODE_CLIENT)
       val requestTime = referenceClock.referenceEpochTime
-      ntpPacket.transmitEpochTimestamp = EpochTimestamp(requestTime).asNTPTimestamp
+      ntpPacket.transmitTimestamp = EpochTimestamp(requestTime).asNTPTimestamp
       val buffer = ntpPacketSerializer(ntpPacket)
       withTimeout(queryReadTimeout) {
         ntpUdpSocketOperations.exchange(buffer)
       }
       val returnTime = referenceClock.referenceEpochTime
       ntpPacketDeserializer(buffer)?.takeIf {
-        it.originateEpochTimestamp == ntpPacket.transmitEpochTimestamp &&
-          it.transmitEpochTimestamp.bits != 0L
+        it.originateTimestamp == ntpPacket.transmitTimestamp &&
+          it.transmitTimestamp.bits != 0L
       }?.let { NTPExchangeResult(returnTime, it) }
     } catch (_: Throwable) {
       null

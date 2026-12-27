@@ -12,11 +12,11 @@ internal data class NTPExchangeResult(
 ) {
   val roundTripDelay: Duration
     get() = ntpPacket.run {
-      val originEpochMillis = originateEpochTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
-      val receiveBits = receiveEpochTimestamp.bits
-      val receiveEpochMillis = receiveEpochTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
-      val transmitBits = transmitEpochTimestamp.bits
-      val transmitEpochMillis = transmitEpochTimestamp.asEpochTimestamp
+      val originEpochMillis = originateTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
+      val receiveBits = receiveTimestamp.bits
+      val receiveEpochMillis = receiveTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
+      val transmitBits = transmitTimestamp.bits
+      val transmitEpochMillis = transmitTimestamp.asEpochTimestamp
         .epochTime
         .inWholeMilliseconds
       val returnTimeMillis = returnTime.inWholeMilliseconds
@@ -41,12 +41,12 @@ internal data class NTPExchangeResult(
 
   val clockOffset: Duration
     get() = ntpPacket.run {
-      val originBits = originateEpochTimestamp.bits
-      val originEpochMillis = originateEpochTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
-      val receiveBits = receiveEpochTimestamp.bits
-      val receiveEpochMillis = receiveEpochTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
-      val transmitBits = transmitEpochTimestamp.bits
-      val transmitEpochMillis = transmitEpochTimestamp.asEpochTimestamp
+      val originBits = originateTimestamp.bits
+      val originEpochMillis = originateTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
+      val receiveBits = receiveTimestamp.bits
+      val receiveEpochMillis = receiveTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds
+      val transmitBits = transmitTimestamp.bits
+      val transmitEpochMillis = transmitTimestamp.asEpochTimestamp
         .epochTime
         .inWholeMilliseconds
       val returnTimeMillis = returnTime.inWholeMilliseconds

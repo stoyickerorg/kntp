@@ -9,8 +9,7 @@ import kotlin.time.Duration.Companion.milliseconds
 internal value class NTPTimestamp(val bits: Long) {
   val asEpochTimestamp: EpochTimestamp
     get() {
-      val ntpTimeValue = bits
-      val seconds = ntpTimeValue ushr 32 and 0xffffffff
+      val seconds = bits ushr 32 and 0xffffffff
       val fraction = ((bits and 0xffffffffL) * 1000 + 0x80000000L) ushr 32
       val mostSignificantBit = seconds and 0x80000000L
       return (
