@@ -80,3 +80,8 @@ class PolicyTest(unittest.TestCase):
         scanning = next(r["parameters"] for r in main["rules"] if r["type"] == "code_scanning")
         self.assertEqual(scanning["code_scanning_tools"], [
             {"tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "all"}])
+
+    def test_dismiss_stale_reviews_without_last_push_approval(self):
+        review = next(r["parameters"] for r in self.rules[1]["rules"] if r["type"] == "pull_request")
+        self.assertTrue(review["dismiss_stale_reviews_on_push"])
+        self.assertFalse(review["require_last_push_approval"])
