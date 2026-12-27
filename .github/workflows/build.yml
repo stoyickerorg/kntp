@@ -13,11 +13,21 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
+    outputs: &mac-outputs
+      swift: ${{ steps.probe.outcome }}
     steps: &mac-steps
       - uses: actions/checkout@v7
       - uses: ./.github/actions/runGradleTask
         with:
           task: assemble jvmTest iosSimulatorArm64Test
+      - name: Build and verify the Swift package
+        id: probe
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          VERSION: 1.0.0
+        run: |
+          ./gradlew -Pversion="$VERSION" :kntp:assembleKNTPReleaseXCFramework
+          .scripts/github/package-apple.sh
   portable:
     runs-on: ubuntu-latest
     steps:
@@ -55,6 +65,7 @@ jobs:
     needs: inspect-1
     if: always() && needs.inspect-1.result == 'success'
     runs-on: macos-15
+    outputs: *mac-outputs
     steps: *mac-steps
 
   inspect-2:
@@ -70,6 +81,7 @@ jobs:
     needs: inspect-2
     if: always() && needs.inspect-2.result == 'success'
     runs-on: macos-15
+    outputs: *mac-outputs
     steps: *mac-steps
 
   inspect-3:
@@ -85,7 +97,19 @@ jobs:
     needs: inspect-3
     if: always() && needs.inspect-3.result == 'success'
     runs-on: macos-15
+    outputs: *mac-outputs
     steps: *mac-steps
+
+  # Report the probe separately without allocating a second Mac.
+  swift:
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    needs: [build, retry-1, retry-2, retry-3]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a successful Swift probe
+        env:
+          PROBE: ${{ needs.build.outputs.swift || needs.retry-1.outputs.swift || needs.retry-2.outputs.swift || needs.retry-3.outputs.swift }}
+        run: test "$PROBE" = success
 
   barrier-build:
     if: always()

@@ -25,6 +25,7 @@
       "strict_required_status_checks_policy": false,
       "required_status_checks": [
         {"context": "barrier-build", "integration_id": 15368},
+        {"context": "swift", "integration_id": 15368},
         {"context": "codeql", "integration_id": 15368},
         {"context": "ktlint", "integration_id": 15368}
       ]

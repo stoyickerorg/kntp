@@ -76,7 +76,7 @@ class PolicyTest(unittest.TestCase):
         checks = next(r["parameters"] for r in main["rules"] if r["type"] == "required_status_checks")
         self.assertFalse(checks["strict_required_status_checks_policy"])
         self.assertEqual({c["context"] for c in checks["required_status_checks"]},
-                         {"barrier-build", "ktlint", "codeql"})
+                         {"barrier-build", "ktlint", "codeql", "swift"})
         scanning = next(r["parameters"] for r in main["rules"] if r["type"] == "code_scanning")
         self.assertEqual(scanning["code_scanning_tools"], [
             {"tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "all"}])

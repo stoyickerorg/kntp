@@ -1,6 +1,6 @@
 import itertools
-import subprocess
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -9,6 +9,18 @@ WORKFLOW = (Path(__file__).resolve().parents[2] / ".github/workflows/build.yml")
 
 
 class MacWorkflowTest(unittest.TestCase):
+    def test_swift_requires_a_successful_probe_on_pr_and_queue(self):
+        gate = WORKFLOW.split("  swift:\n", 1)[1].split("  barrier-build:", 1)[0]
+        for event in ("pull_request", "merge_group"):
+            self.assertIn(f"github.event_name == '{event}'", gate)
+        for job in ("build", "retry-1", "retry-2", "retry-3"):
+            self.assertIn(f"needs.{job}.outputs.swift", gate)
+        command = gate.split("        run: ", 1)[1].strip()
+        for result in ("success", "failure", "skipped", "cancelled", ""):
+            with self.subTest(result=result):
+                run = subprocess.run(["bash", "-ec", command], env={"PROBE": result})
+                self.assertEqual(run.returncode == 0, result == "success")
+
     def test_inspect_both_runner_outcomes_at_each_stage(self):
         for index, job in enumerate(("build", "retry-1", "retry-2"), 1):
             result = f"needs.{job}.result"

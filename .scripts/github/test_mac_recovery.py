@@ -47,6 +47,7 @@ class RecoveryTest(unittest.TestCase):
 
     def test_pr_recovery_ignores_only_skipped_queue_jobs(self):
         jobs = self.data["actions/runs/10/attempts/1/jobs?per_page=100"]
+        jobs["jobs"].append(dict(self.gate, name="swift", id=7))
         jobs["jobs"].extend(dict(self.mac, name=f"{prefix}-{i}", conclusion="skipped")
                             for prefix in ("retry", "inspect") for i in range(1, 4))
         jobs["total_count"] = len(jobs["jobs"])
