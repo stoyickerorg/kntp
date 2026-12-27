@@ -1,4 +1,4 @@
-"""Retry one unassigned Apple job without treating missing tests as passing."""
+"""Classify unassigned Apple jobs and recover completed non-queue builds."""
 import json
 import os
 import subprocess
@@ -29,11 +29,6 @@ def current(run, attempt, api):
         return False
     if run["event"] == "push" and run["head_branch"] == "main":
         return api("git/ref/heads/main")["object"]["sha"] == run["head_sha"]
-    if run["event"] == "merge_group":
-        branch = run["head_branch"]
-        if not branch.startswith("gh-readonly-queue/main/"):
-            return False
-        return api(f"git/ref/heads/{branch}")["object"]["sha"] == run["head_sha"]
     if run["event"] != "pull_request" or len(run["pull_requests"]) != 1:
         return False
     ref = run["pull_requests"][0]
@@ -46,21 +41,60 @@ def current(run, attempt, api):
             and pr["head"]["sha"] == run["head_sha"])
 
 
+def unassigned(job):
+    return (job["conclusion"] == "cancelled" and job["runner_id"] == 0
+            and job["runner_name"] == "" and job["steps"] == []
+            and job["labels"] in (["macos-15"], ["macos-26"], ["macos-latest"]))
+
+
+def allocation_failure(job, api):
+    notes = api(f"check-runs/{job}/annotations?per_page=100")
+    # GitHub sometimes repeats the capacity notice for each allocation attempt.
+    evidence = {(n["path"], n["annotation_level"], n["message"]) for n in notes}
+    failure = (".github", "failure", ACQUISITION)
+    notice = (".github", "notice", CAPACITY)
+    return len(notes) < 100 and evidence in ({failure}, {failure, notice})
+
+
+def queue_retry(run_id, attempt, sha, name, api=github):
+    """Authorize only the immediate next job in this live merge group."""
+    if name not in ("build", "retry-1", "retry-2"):
+        return False
+    path = f"actions/runs/{run_id}"
+    data = api(path + f"/attempts/{attempt}/jobs?per_page=100")
+    jobs = [j for j in data["jobs"] if j["name"] == name]
+    if len(data["jobs"]) != data["total_count"] or len(jobs) != 1:
+        return False
+    job = jobs[0]
+    if (job["run_id"] != run_id or job["run_attempt"] != attempt
+            or job["status"] != "completed" or not unassigned(job)
+            or not allocation_failure(int(job["id"]), api)):
+        return False
+    run = api(path)
+    branch = run["head_branch"]
+    return (run["id"] == run_id and run["run_attempt"] == attempt
+            and run["event"] == "merge_group" and run["path"] == BUILD
+            and run["status"] == "in_progress" and run["head_sha"] == sha
+            and run["head_repository"]["full_name"] == REPO
+            and branch.startswith("gh-readonly-queue/main/")
+            and api(f"git/ref/heads/{branch}")["object"]["sha"] == sha)
+
+
 def candidate(run, jobs):
     # The required gate fails when the Mac job is abandoned. All siblings must pass.
     mac = None
     for job in jobs:
         if job["run_id"] != run["id"] or job["run_attempt"] != run["run_attempt"] or job["status"] != "completed":
             return None
+        if (run["path"] == BUILD and job["conclusion"] == "skipped"
+                and job["name"] in {"inspect-1", "inspect-2", "inspect-3", "retry-1", "retry-2", "retry-3"}):
+            continue
         if job["conclusion"] == "success":
             continue
         if (run["path"] == BUILD and job["name"] == "barrier-build"
                 and job["conclusion"] == "failure"):
             continue
-        if (mac is not None or job["name"] not in JOBS[run["path"]]
-                or job["conclusion"] != "cancelled" or job["runner_id"] != 0
-                or job["runner_name"] != "" or job["steps"] != []
-                or job["labels"] not in (["macos-15"], ["macos-26"], ["macos-latest"])):
+        if mac is not None or job["name"] not in JOBS[run["path"]] or not unassigned(job):
             return None
         mac = int(job["id"])
     return mac
@@ -77,12 +111,7 @@ def recover(run_id, attempt, api=github):
     job = candidate(run, data["jobs"])
     if job is None:
         return "No isolated, unassigned Apple job."
-    notes = api(f"check-runs/{job}/annotations?per_page=100")
-    # GitHub sometimes repeats the capacity notice for each allocation attempt.
-    evidence = {(n["path"], n["annotation_level"], n["message"]) for n in notes}
-    failure = (".github", "failure", ACQUISITION)
-    notice = (".github", "notice", CAPACITY)
-    if len(notes) >= 100 or evidence not in ({failure}, {failure, notice}):
+    if not allocation_failure(job, api):
         return "Missing or conflicting runner allocation evidence."
     # Serialized deliveries recheck both the attempt and source before writing.
     latest = api(path)
@@ -93,4 +122,10 @@ def recover(run_id, attempt, api=github):
 
 
 if __name__ == "__main__":
-    print(recover(int(os.environ["SOURCE_RUN"]), int(os.environ["SOURCE_ATTEMPT"])))
+    if "PREVIOUS_JOB" in os.environ:
+        if not queue_retry(int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                           os.environ["GITHUB_SHA"], os.environ["PREVIOUS_JOB"]):
+            raise SystemExit("No confirmed allocation failure for the current queue commit.")
+        print("Confirmed hosted runner allocation failure. Retrying the Mac build.")
+    else:
+        print(recover(int(os.environ["SOURCE_RUN"]), int(os.environ["SOURCE_ATTEMPT"])))

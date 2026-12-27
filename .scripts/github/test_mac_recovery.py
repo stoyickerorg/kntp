@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from mac_recovery import ACQUISITION, APPLE, BUILD, CAPACITY, REPO, recover
+from mac_recovery import ACQUISITION, APPLE, BUILD, CAPACITY, REPO, queue_retry, recover
 
 
 class RecoveryTest(unittest.TestCase):
@@ -45,15 +45,65 @@ class RecoveryTest(unittest.TestCase):
         self.run["head_sha"] = "old"
         self.assertFalse(self.requests())
 
-    def test_only_current_main_queue_candidate(self):
-        branch = "gh-readonly-queue/main/pr-4-abc"
-        self.run.update(event="merge_group", head_branch=branch, pull_requests=[])
-        self.data["git/ref/heads/" + branch] = {"object": {"sha": "abc"}}
+    def test_pr_recovery_ignores_only_skipped_queue_jobs(self):
+        jobs = self.data["actions/runs/10/attempts/1/jobs?per_page=100"]
+        jobs["jobs"].extend(dict(self.mac, name=f"{prefix}-{i}", conclusion="skipped")
+                            for prefix in ("retry", "inspect") for i in range(1, 4))
+        jobs["total_count"] = len(jobs["jobs"])
         self.assertEqual(self.requests(), [("actions/jobs/5/rerun", "POST")])
-        self.run.update(head_sha="stale")
+        jobs["jobs"][-1]["name"] = "tests"
         self.assertFalse(self.requests())
-        self.run.update(head_branch="gh-readonly-queue/other/pr-4-abc")
+
+    def queue(self):
+        branch = "gh-readonly-queue/main/pr-4-abc"
+        self.run.update(event="merge_group", head_branch=branch, pull_requests=[],
+                        status="in_progress", conclusion=None)
+        self.data["git/ref/heads/" + branch] = {"object": {"sha": "abc"}}
+        self.gate.update(status="queued", conclusion=None)
+        return branch
+
+    def retry(self, name="build"):
+        # A second argument would be a write. The queue path needs reads only.
+        return queue_retry(10, 1, "abc", name, lambda path: self.data[path])
+
+    def test_queue_retries_only_the_immediate_unassigned_job(self):
+        self.queue()
+        for name in ("build", "retry-1", "retry-2"):
+            self.mac["name"] = name
+            self.assertTrue(self.retry(name))
+        self.assertFalse(self.retry("build"))
+        self.mac["name"] = "retry-3"
+        self.assertFalse(self.retry("retry-3"))
+        self.run.update(status="completed", conclusion="failure")
+        self.mac["name"] = "build"
+        self.gate.update(status="completed", conclusion="failure")
         self.assertFalse(self.requests())
+
+    def test_queue_fails_closed(self):
+        branch = self.queue()
+        for obj, field, value in [
+            (self.mac, "runner_id", 1), (self.mac, "runner_name", "mac"),
+            (self.mac, "steps", [{}]), (self.mac, "conclusion", "failure"),
+            (self.mac, "conclusion", "timed_out"), (self.mac, "run_attempt", 2),
+            (self.mac, "labels", ["ubuntu-latest"]), (self.mac, "run_id", 11),
+            (self.run, "event", "pull_request"), (self.run, "head_sha", "old"),
+            (self.run, "run_attempt", 2), (self.run, "status", "completed"),
+            (self.run, "head_branch", "gh-readonly-queue/other/pr-4-abc"),
+            (self.data["git/ref/heads/" + branch]["object"], "sha", "new"),
+            (self.data["actions/runs/10/attempts/1/jobs?per_page=100"], "total_count", 3),
+        ]:
+            with self.subTest(field=field, value=value):
+                old, obj[field] = obj[field], value
+                self.assertFalse(self.retry())
+                obj[field] = old
+        failure = self.notes[0]
+        notice = dict(failure, annotation_level="notice", message=CAPACITY)
+        manual = dict(failure, message="Cancelled by user")
+        for notes in ([], [manual], [notice], [failure, manual], [failure] * 100):
+            self.notes[:] = notes
+            self.assertFalse(self.retry())
+        self.notes[:] = [failure, notice, notice]
+        self.assertTrue(self.retry())
 
     def test_no_retry(self):
         for obj, field, value in [
