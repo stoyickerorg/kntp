@@ -32,7 +32,7 @@ class PolicyTest(unittest.TestCase):
             merge_policy.main()
 
     def test_check_detects_ci_bypass_without_writes(self):
-        self.rules[0]["bypass_actors"] = self.rules[1]["bypass_actors"]
+        self.rules[0]["bypass_actors"] = [{"actor_type": "RepositoryRole", "actor_id": 5, "bypass_mode": "always"}]
         with self.assertRaisesRegex(SystemExit, "Require PR"):
             self.run_policy("--check")
         self.assertFalse(self.writes)
@@ -52,11 +52,19 @@ class PolicyTest(unittest.TestCase):
         self.run_policy()
         self.assertEqual(len(self.writes), 1)
         policy = self.writes[0][2]
-        self.assertEqual(policy["bypass_actors"], [
-            {"actor_type": "User", "actor_id": 1732935, "bypass_mode": "pull_request"}])
+        self.assertEqual(policy["bypass_actors"], [])
         self.assertEqual({rule["type"] for rule in policy["rules"]}, {"pull_request", "merge_queue"})
         queue = next(rule for rule in policy["rules"] if rule["type"] == "merge_queue")
         self.assertEqual(queue["parameters"]["merge_method"], "REBASE")
+
+    def test_remove_legacy_bypass_in_place(self):
+        self.rules[1]["name"] = "Require an approval on main with PR-only admin bypass"
+        self.rules[1]["bypass_actors"] = [{"actor_type": "User", "actor_id": 1732935, "bypass_mode": "pull_request"}]
+        self.run_policy()
+        self.assertEqual(len(self.writes), 1)
+        path, method, policy = self.writes[0]
+        self.assertEqual((path, method), (self.repo + "/rulesets/1", "PUT"))
+        self.assertEqual(policy["bypass_actors"], [])
 
     def test_move_queue_without_exempting_ci(self):
         self.rules[0]["rules"][-1]["parameters"]["strict_required_status_checks_policy"] = False
