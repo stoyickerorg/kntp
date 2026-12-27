@@ -7,7 +7,8 @@ with an authenticated GitHub CLI. It updates only settings and named rulesets
 that differ. It leaves unrelated rulesets and classic protections alone.
 
 - `rulesets/main.json` requires rebase-only PRs, linear history, resolved
-  discussions, CodeQL protection and passing checks on an up-to-date branch.
+  discussions, CodeQL protection and passing checks. The merge queue tests
+  changes against the latest main without requiring a branch update first.
 - `rulesets/reviews.json` requires one approval. Everyone must use the queue.
   Neither ruleset allows bypasses.
 - `merge-policy.json` allows four concurrent builds and rebases one PR at a time.
