@@ -10,14 +10,81 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    steps:
+    steps: &mac-steps
       - uses: actions/checkout@v7
       - uses: ./.github/actions/runGradleTask
         with:
           task: assemble jvmTest iosSimulatorArm64Test
+
+  # Keep the required barrier pending across allocation failures. A new job
+  # runs only after a read-only check of the previous job and queue ref.
+  inspect-1:
+    needs: build
+    if: always() && github.event_name == 'merge_group' && needs.build.result == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: &inspect-permissions
+      contents: read
+      actions: read
+      checks: read
+    env:
+      PREVIOUS_JOB: build
+    steps: &inspect-steps
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .scripts/github/mac_recovery.py
+          sparse-checkout-cone-mode: false
+      - run: python3 -I .scripts/github/mac_recovery.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+  retry-1:
+    needs: inspect-1
+    if: always() && needs.inspect-1.result == 'success'
+    runs-on: macos-15
+    steps: *mac-steps
+
+  inspect-2:
+    needs: retry-1
+    if: always() && github.event_name == 'merge_group' && needs.retry-1.result == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: *inspect-permissions
+    env:
+      PREVIOUS_JOB: retry-1
+    steps: *inspect-steps
+  retry-2:
+    needs: inspect-2
+    if: always() && needs.inspect-2.result == 'success'
+    runs-on: macos-15
+    steps: *mac-steps
+
+  inspect-3:
+    needs: retry-2
+    if: always() && github.event_name == 'merge_group' && needs.retry-2.result == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: *inspect-permissions
+    env:
+      PREVIOUS_JOB: retry-2
+    steps: *inspect-steps
+  retry-3:
+    needs: inspect-3
+    if: always() && needs.inspect-3.result == 'success'
+    runs-on: macos-15
+    steps: *mac-steps
+
   barrier-build:
     if: always()
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, retry-1, retry-2, retry-3]
     steps:
-      - run: test "${{ needs.build.result }}" = success
+      - name: Require a successful Mac build
+        env:
+          RESULTS: ${{ needs.build.result }} ${{ needs.retry-1.result }} ${{ needs.retry-2.result }} ${{ needs.retry-3.result }}
+        run: |
+          case "$RESULTS" in
+            "success skipped skipped skipped" | "cancelled success skipped skipped" | \
+            "cancelled cancelled success skipped" | "cancelled cancelled cancelled success") exit 0 ;;
+            *) echo "No successful Mac build ($RESULTS)" >&2; exit 1 ;;
+          esac

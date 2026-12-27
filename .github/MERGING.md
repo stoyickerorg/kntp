@@ -20,3 +20,16 @@ signed commits on the destination would conflict with rebase merging.
 
 GitHub dismisses stale approvals when the reviewed diff changes, including
 changes introduced by a new merge base. Last-push approval stays disabled.
+
+## Mac runner allocation in the merge queue
+
+The required `barrier-build` job waits for a successful Mac build. For a live
+merge group, Build can request up to three more Mac jobs in sequence. Each
+retry requires an unassigned, cancelled job with no steps and GitHub's
+explicit hosted-runner acquisition error. A capacity notice alone is
+insufficient. Manual cancellations, build errors and test failures do not
+qualify. Missing evidence fails closed.
+
+Four typical 15-minute allocation windows leave about an hour for checks
+within the 120-minute queue timeout. GitHub controls actual wait times.
+The separate recovery workflow handles PR and main runs only.
