@@ -81,7 +81,7 @@ def queue_retry(run_id, attempt, sha, name, api=github):
 
 
 def candidate(run, jobs):
-    # The required gate fails when the Mac job is abandoned. All siblings must pass.
+    # Both required gates fail when the Mac job is abandoned. All siblings must pass.
     mac = None
     for job in jobs:
         if job["run_id"] != run["id"] or job["run_attempt"] != run["run_attempt"] or job["status"] != "completed":
@@ -91,7 +91,7 @@ def candidate(run, jobs):
             continue
         if job["conclusion"] == "success":
             continue
-        if (run["path"] == BUILD and job["name"] == "barrier-build"
+        if (run["path"] == BUILD and job["name"] in {"barrier-build", "swift"}
                 and job["conclusion"] == "failure"):
             continue
         if mac is not None or job["name"] not in JOBS[run["path"]] or not unassigned(job):

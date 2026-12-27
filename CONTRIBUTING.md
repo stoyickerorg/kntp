@@ -26,7 +26,8 @@ the GitHub release separately to avoid publishing the same Maven version twice.
 
 Each Apple platform and architecture is declared in the build convention plugin.
 One XCFramework packages the slices. The compatibility job discovers installed
-stable Xcodes and SDKs on macos-latest weekly and on PRs. Each compiler type-checks
+stable Xcodes and SDKs on macos-latest weekly. PRs and merge groups run
+the same probe on the Mac build runner. Each compiler type-checks
 the Swift API for every packaged architecture. This checks SDK compatibility,
 not runtime behavior on every OS version. For a new platform, extend the SDK map
 in `.scripts/github/check-apple.py` alongside the Kotlin targets.

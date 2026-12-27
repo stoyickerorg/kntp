@@ -12,7 +12,9 @@ that differ. It leaves unrelated rulesets and classic protections alone.
 - `rulesets/reviews.json` requires one approval. Everyone must use the queue.
   Neither ruleset allows bypasses.
 - `merge-policy.json` allows four concurrent builds and rebases one PR at a time.
-  Build and Static analysis run on each merge group.
+  Build and Static analysis run on each PR and merge group. The required
+  `swift` check reports the Swift package probe from the Mac build or its
+  successful retry. A missing probe result fails the check.
 
 In the isolated [queue test](https://github.com/stoyickerorg/kntp/pull/37)
 GitHub rewrote an up-to-date signed commit as an unsigned commit. Requiring

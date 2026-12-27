@@ -1,13 +1,12 @@
 name: Apple compatibility
 on:
-  pull_request:
   workflow_dispatch:
   schedule:
     - cron: '17 6 * * 1'
 permissions:
   contents: read
 jobs:
-  swift:
+  scheduled-swift:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
