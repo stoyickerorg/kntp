@@ -33,14 +33,15 @@ the GitHub release separately to avoid publishing the same Maven version twice.
 Each Apple platform and architecture is declared in `kntp/build.gradle.kts`.
 One XCFramework packages the slices. The compatibility job discovers installed
 stable Xcodes and SDKs on macos-latest weekly. PRs and merge groups run
-the same probe on the Mac build runner. Each compiler type-checks
+the same probe on the Mac build runner. Each compatible compiler
+(Swift 6.2 or newer) type-checks
 the Swift API for every packaged architecture. This checks SDK compatibility,
 not runtime behavior on every OS version. For a new platform, extend the SDK map
 in `.scripts/github/check-apple.py` alongside the Kotlin targets.
 
 ## Test the Swift package
 
-On an Apple silicon Mac, run the following from the repository root.
+On an Apple silicon Mac with Xcode 26 or newer, run the following from the repository root.
 
 ```sh
 ./gradlew -PswiftPackage -Pversion=1.0.0 :kntp:assembleKNTPCoreReleaseXCFramework
@@ -51,4 +52,4 @@ python3 .scripts/github/check-apple.py
 
 The SwiftPM product exposes the Swift sources in `Sources/KNTP`. The
 `-PswiftPackage` flag gives the binary its own module name so that Swift callers
-only import `KNTP`. Standalone builds use the original `KNTP` framework name.
+import `KNTP`. Standalone builds use the original `KNTP` framework name.
