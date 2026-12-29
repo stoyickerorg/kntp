@@ -14,8 +14,6 @@ import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
-import kotlinx.coroutines.withTimeoutOrNull
-import platform.CFNetwork.CFHostCancelInfoResolution
 import platform.CFNetwork.CFHostCreateWithName
 import platform.CFNetwork.CFHostGetAddressing
 import platform.CFNetwork.CFHostRef
@@ -39,33 +37,25 @@ import platform.posix.INET_ADDRSTRLEN
 import platform.posix.sockaddr
 import platform.posix.sockaddr_in
 import platform.posix.sockaddr_in6
-import kotlin.time.Duration
+
+internal actual fun resolveHost(
+  hostName: String,
+  includeINET: Boolean,
+  includeINET6: Boolean,
+): Iterable<String> =
+  AppleLookup().resolve(hostName, includeINET, includeINET6)
 
 @OptIn(ExperimentalForeignApi::class)
-@Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
-internal actual class HostNameResolver {
+private class AppleLookup {
   private var cfHost: CFHostRef? = null
   private var hostReference: CFTypeRef? = null
 
-  actual suspend operator fun invoke(
-    hostName: String,
-    timeout: Duration,
-    includeINET: Boolean,
-    includeINET6: Boolean,
-  ): Iterable<String> {
-    var ret: Iterable<String>? = emptySet()
+  fun resolve(hostName: String, includeINET: Boolean, includeINET6: Boolean): Iterable<String> =
     try {
-      ret = withTimeoutOrNull(timeout) { invokeInternal(hostName, includeINET, includeINET6) }
+      invokeInternal(hostName, includeINET, includeINET6)
     } finally {
-      cfHost
-        ?.takeIf { ret == null }
-        ?.let {
-          CFHostCancelInfoResolution(it, kCFHostAddresses)
-        }
       clear()
     }
-    return ret ?: emptySet()
-  }
 
   private fun invokeInternal(
     hostName: String,

@@ -19,7 +19,6 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import platform.posix.AF_INET
 import platform.posix.AF_INET6
@@ -41,7 +40,6 @@ import platform.posix.memset
 import platform.posix.recv
 import platform.posix.send
 import platform.posix.socket
-import kotlin.time.Duration
 
 internal actual class FileSystemSupplier {
   actual val system = FileSystem.SYSTEM
@@ -66,32 +64,28 @@ private fun addresses(host: String, port: String?, visit: (addrinfo) -> Unit) = 
   }
 }
 
-internal actual class HostNameResolver {
-  actual suspend operator fun invoke(
-    hostName: String,
-    timeout: Duration,
-    includeINET: Boolean,
-    includeINET6: Boolean,
-  ): Iterable<String> = withTimeoutOrNull(timeout) {
-    val hosts = mutableSetOf<String>()
-    memScoped {
-      val name = allocArray<ByteVar>(1025)
-      addresses(hostName, null) { entry ->
-        val allowed = when (entry.ai_family) {
-          AF_INET -> includeINET
-          AF_INET6 -> includeINET6
-          else -> false
-        }
-        if (allowed &&
-          getnameinfo(entry.ai_addr, entry.ai_addrlen, name, 1025u, null, 0u, NI_NUMERICHOST) == 0
-        ) {
-          hosts.add(name.toKString())
-        }
+internal actual fun resolveHost(
+  hostName: String,
+  includeINET: Boolean,
+  includeINET6: Boolean,
+): Iterable<String> {
+  val hosts = mutableSetOf<String>()
+  memScoped {
+    val name = allocArray<ByteVar>(1025)
+    addresses(hostName, null) { entry ->
+      val allowed = when (entry.ai_family) {
+        AF_INET -> includeINET
+        AF_INET6 -> includeINET6
+        else -> false
+      }
+      if (allowed &&
+        getnameinfo(entry.ai_addr, entry.ai_addrlen, name, 1025u, null, 0u, NI_NUMERICHOST) == 0
+      ) {
+        hosts.add(name.toKString())
       }
     }
-    currentCoroutineContext().ensureActive()
-    hosts
-  } ?: emptySet()
+  }
+  return hosts
 }
 
 internal actual class NTPUDPSocketOperations {

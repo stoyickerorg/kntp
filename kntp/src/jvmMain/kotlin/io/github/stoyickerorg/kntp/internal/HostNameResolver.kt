@@ -2,22 +2,16 @@
 package io.github.stoyickerorg.kntp.internal
 
 import io.github.stoyickerorg.kntp.ProtocolFamily
-import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
-import kotlin.time.Duration
 
-@Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
-internal actual class HostNameResolver {
-  actual suspend operator fun invoke(
-    hostName: String,
-    timeout: Duration,
-    includeINET: Boolean,
-    includeINET6: Boolean,
-  ): Iterable<String> = withTimeoutOrNull(timeout) {
-    InetAddress.getAllByName(hostName)
-  }?.mapNotNull {
+internal actual fun resolveHost(
+  hostName: String,
+  includeINET: Boolean,
+  includeINET6: Boolean,
+): Iterable<String> =
+  InetAddress.getAllByName(hostName).mapNotNull {
     val protocolFamily = when (it) {
       is Inet4Address -> ProtocolFamily.INET
       is Inet6Address -> ProtocolFamily.INET6
@@ -29,5 +23,4 @@ internal actual class HostNameResolver {
 
       else -> null
     }
-  } ?: emptySet()
-}
+  }
