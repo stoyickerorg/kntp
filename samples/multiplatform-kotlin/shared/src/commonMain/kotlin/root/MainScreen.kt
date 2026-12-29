@@ -49,7 +49,7 @@ fun MainScreen() {
   var device by remember { mutableStateOf(Clock.System.now().toEpochMilliseconds()) }
   var network by remember { mutableStateOf<Long?>(null) }
 
-  // SNTP is the sample's only network traffic. Preserve the clock while offline.
+  // Pause SNTP polling without discarding the last clock estimate.
   DisposableEffect(client, sync && online) {
     if (sync && online) client.enableSynchronization()
     onDispose { client.disableSynchronization() }

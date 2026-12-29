@@ -11,6 +11,8 @@ open samples/swiftui/Clock.xcodeproj
 ```
 
 Run the Clock scheme on an iPhone simulator. Compare both UTC clocks and
-their offset. Blocking sample internet access pauses SNTP, the only network
-traffic the app initiates. The clock keeps using its last estimate. Allowing
-access resumes polling only if synchronization is enabled.
+their offset.
+
+Choose **Block internet access** to pause SNTP polling and keep displaying
+the last clock estimate. **Allow internet access** resumes polling only if
+synchronization is enabled.
