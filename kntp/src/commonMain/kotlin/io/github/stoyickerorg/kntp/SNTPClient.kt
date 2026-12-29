@@ -40,13 +40,13 @@ class SNTPClient(
   )
 
   /**
-   * The calculated epoch time if it has been calculated at least once or null otherwise.
+   * Estimated time since the Unix epoch as a [Duration], or null until an estimate is available.
    */
   val currentEpochTime by delegate::currentEpochTime
 
   /**
-   * The calculated epoch time. Suspends the caller until said time has been calculated at least
-   * once.
+   * Returns the estimated [Duration] since the Unix epoch. Suspends until a backup or network
+   * result is available. Use a coroutine timeout to bound the wait while offline.
    */
   suspend fun epochTime() = delegate.epochTime()
 
