@@ -108,6 +108,6 @@ if __name__ == "__main__":
         probe.write_text(
             "import KNTP\n"
             "func read() async throws {\n" + example +
-            "\n_ = (immediate, time)\n}\n"
+            "\n}\n"
         )
         check(Path("KNTPCore.xcframework"), probe)
