@@ -51,8 +51,10 @@ kotlin {
   sourceSets {
     all { languageSettings.optIn("kotlin.experimental.ExperimentalObjCName") }
     androidMain.get().kotlin.srcDir("src/jvmMain/kotlin")
-    commonTest.dependencies { implementation(kotlin("test")) }
-    jvmTest.dependencies { implementation(libs.kotlinx.coroutines.test) }
+    commonTest.dependencies {
+      implementation(kotlin("test"))
+      implementation(libs.kotlinx.coroutines.test)
+    }
     commonMain.dependencies {
       api(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.serialization.json.okio)

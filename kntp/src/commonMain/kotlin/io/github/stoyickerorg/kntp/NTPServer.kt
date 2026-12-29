@@ -26,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
  * this will be discarded.
  * @param maxRootDispersion The maximum root dispersion to accept a packet. Packets with a root
  * dispersion higher than this will be discarded.
- * @param dnsResolutionTimeout The timeout for DNS lookup for addresses from [hostName].
+ * @param dnsResolutionTimeout Maximum wait for resolving [hostName]. Late system results are ignored.
  */
 @OptIn(ExperimentalObjCRefinement::class)
 @HiddenFromObjC
