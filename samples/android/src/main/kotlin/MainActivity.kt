@@ -72,7 +72,7 @@ private fun ClockScreen(started: Boolean) {
   var device by remember { mutableStateOf(Clock.System.now().toEpochMilliseconds()) }
   var network by remember { mutableStateOf<Long?>(null) }
 
-  // SNTP is the sample's only network traffic. Preserve the clock while offline.
+  // Pause SNTP polling without discarding the last clock estimate.
   val polling = started && sync && online
   DisposableEffect(client, polling) {
     if (polling) client.enableSynchronization()
