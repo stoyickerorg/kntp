@@ -122,7 +122,7 @@ private fun ClockScreen(started: Boolean) {
           Text(if (sync) "Stop synchronization" else "Start synchronization")
         }
         OutlinedButton(onClick = { online = !online }, modifier = width) {
-          Text(if (online) "Block sample internet access" else "Allow sample internet access")
+          Text(if (online) "Block internet access" else "Allow internet access")
         }
         if ((!sync || !online) && network != null) {
           Text("Using the last clock estimate", style = style.bodySmall)
