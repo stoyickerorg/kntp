@@ -37,8 +37,11 @@ import androidx.compose.ui.unit.dp
 import io.github.stoyickerorg.kntp.NTPServer
 import io.github.stoyickerorg.kntp.SNTPClient
 import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 class MainActivity : ComponentActivity() {
   private var started by mutableStateOf(false)
@@ -129,4 +132,7 @@ private fun ClockScreen(started: Boolean) {
   }
 }
 
-private fun utc(millis: Long) = Instant.fromEpochMilliseconds(millis).toString().substring(11, 19)
+private val utcFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
+  .withZone(ZoneOffset.UTC)
+
+private fun utc(millis: Long): String = utcFormatter.format(Instant.ofEpochMilli(millis))
