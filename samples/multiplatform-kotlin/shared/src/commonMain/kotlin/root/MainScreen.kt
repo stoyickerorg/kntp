@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.dp
 import io.github.stoyickerorg.kntp.NTPServer
 import io.github.stoyickerorg.kntp.SNTPClient
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -102,4 +106,14 @@ fun MainScreen() {
   }
 }
 
-private fun utc(millis: Long) = Instant.fromEpochMilliseconds(millis).toString().substring(11, 19)
+private val utcFormat =
+  LocalTime.Format {
+    hour()
+    char(':')
+    minute()
+    char(':')
+    second()
+  }
+
+private fun utc(millis: Long) =
+  utcFormat.format(Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).time)
