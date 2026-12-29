@@ -9,6 +9,12 @@ reviews and how to check live rules without modifying them.
 4. Push the branch to your fork.
 5. Create a new pull request on this repository from your branch.
 
+## Upstream notices
+
+Files written for kntp need no fork notice. When modifying a file inherited
+from NetworkTime, keep its existing change notice or add one if missing
+under [Apache 2.0 section 4(b)](LICENSE). One notice covers subsequent edits.
+
 ## Release kntp
 
 Verify ownership of the Maven Central namespace `io.github.stoyickerorg.kntp`.
