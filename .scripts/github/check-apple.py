@@ -1,4 +1,4 @@
-"""Type-check each XCFramework slice with every installed stable Xcode."""
+"""Type-check each XCFramework slice with each compatible stable Xcode."""
 import os
 import plistlib
 import re
@@ -9,10 +9,18 @@ from pathlib import Path
 
 def toolchains():
     apps = Path("/Applications")
-    return sorted({
+    candidates = sorted({
         path.resolve() for path in apps.glob("Xcode*.app")
         if re.fullmatch(r"Xcode(?:_[0-9.]+)?", path.stem)
     })
+    for app in candidates:
+        env = dict(os.environ, DEVELOPER_DIR=str(app / "Contents/Developer"))
+        info = subprocess.check_output(["xcrun", "swiftc", "--version"], env=env, text=True)
+        version = re.search(r"Swift version (\d+)\.(\d+)", info)
+        if not version:
+            raise RuntimeError(f"Unknown Swift compiler in {app}: {info}")
+        if tuple(map(int, version.groups())) >= (6, 2):
+            yield app
 
 
 def targets(framework):
@@ -45,9 +53,9 @@ def targets(framework):
 
 
 def check(framework, source):
-    apps = toolchains()
+    apps = list(toolchains())
     if not apps:
-        raise RuntimeError("No stable Xcode installation found")
+        raise RuntimeError("No stable Xcode with Swift 6.2 or newer found")
     for app in apps:
         env = dict(os.environ, DEVELOPER_DIR=str(app / "Contents/Developer"))
 
@@ -71,12 +79,13 @@ def check(framework, source):
                                    for v in minimums):
                 raise ValueError(f"{binary} {arch} exceeds {version} or lacks deployment metadata")
             os_name = "macosx" if platform == "macos" else platform
-            target = f"{arch}-apple-{os_name}{version}"
+            swift_version = "15.0" if platform == "macos" else "18.0"
+            target = f"{arch}-apple-{os_name}{swift_version}"
             if variant:
                 target += "-" + variant
             print(app.name, target, flush=True)
             compiler = [
-                "xcrun", "--sdk", sdk, "swiftc", "-target", target,
+                "xcrun", "--sdk", sdk, "swiftc", "-swift-version", "6", "-target", target,
                 "-sdk", sdk_info(sdk, "--show-sdk-path"), "-F", folder,
             ]
             # Import the overlay from a separate compilation unit as a consumer would.
@@ -93,12 +102,11 @@ def check(framework, source):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "Probe.swift"
-        # Compile the published usage example, including the nullable numeric bridge.
+        # Compile the published usage example at the SwiftPM deployment minimum.
         readme = Path("README.md").read_text()
         example = readme.split("```swift\nimport KNTP\n", 1)[1].split("```", 1)[0]
         probe.write_text(
             "import KNTP\n"
-            "@available(iOS 13, tvOS 13, macOS 11, *)\n"
             "func read() async throws {\n" + example +
             "\n_ = (immediate, time)\n}\n"
         )

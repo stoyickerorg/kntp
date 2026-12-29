@@ -1,10 +1,10 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.2
 // Modified by kntp contributors.
 import PackageDescription
 
 let package = Package(
   name: "KNTP",
-  platforms: [.iOS(.v12), .tvOS(.v12), .macOS(.v11)],
+  platforms: [.iOS(.v18), .tvOS(.v18), .macOS(.v15)],
   products: [.library(name: "KNTP", targets: ["KNTP"])],
   targets: [
     .binaryTarget(name: "KNTPCore", path: "KNTPCore.xcframework"),

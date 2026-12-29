@@ -58,32 +58,28 @@ factory. It returns an ordinary `SNTPClient`. Synchronization starts asynchronou
 
 ### Swift
 
-Use the Swift package inside an async throwing function.
+The `KNTP` product requires Swift 6.2 or later and uses native `Duration`.
+It supports iOS 18, tvOS 18 and macOS 15 or later.
+Both reads return elapsed time since the Unix epoch. Inside an async throwing
+function, the immediate read returns `nil` until the first estimate is available,
+and the async read waits for one.
 
 ```swift
 import KNTP
 
-let client = SynchronizedSNTPClient(NTPServer(hostName: "time.google.com"))
+let server = NTPServer(hostName: "time.google.com", queryReadTimeout: .milliseconds(1_500))
+let client = SynchronizedSNTPClient(server, synchronizationInterval: .seconds(30))
 defer { client.disableSynchronization() }
 
-let immediate: Int64? = client.currentEpochTimeMs
-let time: Int64 = try await client.epochTimeMs()
+let immediate: Duration? = client.currentEpochTime
+let time: Duration = try await client.epochTime()
 ```
-
-Both reads return Unix milliseconds. The immediate read is `nil` until the
-first successful synchronization or backup restore. The async method waits
-for an estimate and requires iOS 13, tvOS 13 or macOS 11.
 
 Use `SNTPClient(server)` to start with synchronization disabled. Both forms
 accept multiple servers or an array using `ntpServers:`. The interval defaults
-to 64 seconds and the backup path to `nil`, as in Kotlin. For example, to
-override just the read timeout and synchronization interval:
-
-```swift
-let server = NTPServer(hostName: "time.google.com", queryReadTimeoutMs: 1_500)
-let client = SNTPClient(ntpServers: [server], synchronizationIntervalMs: 30_000)
-client.enableSynchronization()
-```
+to 64 seconds and the backup path to `nil`, as in Kotlin. A `nil` root delay
+or dispersion limit means unlimited. The bridge truncates durations toward
+zero to whole milliseconds. Use a synchronization interval of at least 1 ms.
 
 ## Linux
 
