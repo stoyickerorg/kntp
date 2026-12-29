@@ -30,7 +30,7 @@ struct ContentView: View {
                         Button {
                             online.toggle()
                         } label: {
-                            Text(online ? "Block sample internet access" : "Allow sample internet access")
+                            Text(online ? "Block internet access" : "Allow internet access")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -46,7 +46,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .tint(.mint)
         .onAppear { updatePolling(polling) }
-        .onChange(of: polling) { updatePolling($0) }
+        .onChange(of: polling) { _, enabled in updatePolling(enabled) }
         .onDisappear { client?.disableSynchronization() }
     }
 
