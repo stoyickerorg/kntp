@@ -1,7 +1,6 @@
 # kntp
 
-Get network time in a Kotlin Multiplatform or Swift app without changing the device clock.
-kntp uses SNTP to keep a local clock estimate in sync with an NTP server.
+A Kotlin multiplatform implementation of an SNTP client.
 
 ## Quick start
 
