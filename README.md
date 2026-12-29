@@ -1,7 +1,9 @@
-<!-- Modified by kntp contributors. -->
 # kntp
 
 A Kotlin multiplatform implementation of an SNTP client.
+
+The kntp contributors forked and modified [TIDAL NetworkTime](https://github.com/tidal-music/networktime).
+See the [Apache 2.0 license](LICENSE) and [fork notice](NOTICE).
 
 ## Importing
 
