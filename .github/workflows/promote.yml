@@ -1,0 +1,83 @@
+name: Publish reviewed Maven and Swift packages
+on:
+  workflow_dispatch:
+    inputs:
+      deployment:
+        description: Existing Central deployment UUID when resuming
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency: kntp-release
+jobs:
+  publish:
+    name: Verify provenance, sign and promote both packages
+    if: github.ref == 'refs/heads/main' && github.repository == 'stoyickerorg/kntp'
+    environment: production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      attestations: read
+    outputs:
+      version: ${{ steps.review.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export RUN SOURCE
+          RUN=$(jq -er .run release.json)
+          SOURCE=$(jq -er .source release.json)
+          [[ "$RUN" =~ ^[0-9]+$ && "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e --arg sha "$SOURCE" '
+            .conclusion == "success" and .head_branch == "main" and .head_sha == $sha and
+            .event == "workflow_dispatch" and .path == ".github/workflows/candidate.yml"'
+          gh run download "$RUN" -n candidate -D build/release
+          for file in build/release/*; do
+            gh attestation verify "$file" -R "$GITHUB_REPOSITORY" --source-digest "$SOURCE" \
+              --source-ref refs/heads/main --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/candidate.yml"
+          done
+          python3 .scripts/github/candidate.py verify
+          echo "version=$(jq -r .version release.json)" >> "$GITHUB_OUTPUT"
+      - name: Stage Central, verify GitHub release and publish Central
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT: ${{ inputs.deployment }}
+          SIGNING_FINGERPRINT: ${{ vars.SIGNING_FINGERPRINT }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          CENTRAL_USER: ${{ secrets.CENTRAL_USER }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: python3 .scripts/github/promote.py
+
+  jvm:
+    name: Resolve the released Maven coordinate
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/gradle
+        with:
+          cache: 'false'
+      - env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: ./gradlew -p .scripts/consumer --no-build-cache -PreleaseVersion="$VERSION" compileKotlin
+
+  swift:
+    name: Resolve and test the public SwiftPM tag
+    needs: publish
+    runs-on: macos-26
+    steps:
+      - env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          git clone --depth=1 --branch "$VERSION" "https://github.com/$GITHUB_REPOSITORY.git" package
+          cd package
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          swift test
