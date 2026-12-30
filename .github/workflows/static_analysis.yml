@@ -1,5 +1,5 @@
 # Modified by kntp contributors.
-name: Static analysis
+name: Check formatting, automation and security
 on:
   pull_request:
   merge_group:
@@ -10,28 +10,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 jobs:
   ktlint:
+    name: Check formatting and automation
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: .scripts/check_ktlint.sh
+      - run: python3 -B -m unittest discover -s .scripts/github
   codeql:
+    name: Scan Kotlin and Java with CodeQL
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v7
-      # The extractor rejects Kotlin 2.5. Normal builds use the release toolchain.
-      - name: Use the supported compiler for CodeQL extraction only
-        run: |
-          sed -i 's/^kotlin = "2.5.0"$/kotlin = "2.4.21"/;s/^android-build = "9.4.1"$/android-build = "9.3.1"/' gradle/libs.versions.toml
-      - uses: github/codeql-action/init@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/gradle
+        with:
+          cache: 'false'
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: java-kotlin
-      - uses: ./.github/actions/runGradleTask
-        with:
-          task: :kntp:jvmJar :kntp:bundleAndroidMainAar :samples-multiplatform-kotlin-android:assembleDebug
-      - uses: github/codeql-action/analyze@v4
+      - run: |
+          ./gradlew --no-build-cache --no-configuration-cache -Pcodeql \
+            :kntp:jvmJar :kntp:bundleAndroidMainAar :samples-multiplatform-kotlin-android:assembleDebug
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: "/language:kotlin"
