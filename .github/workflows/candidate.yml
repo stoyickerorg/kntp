@@ -1,0 +1,78 @@
+name: Prepare a reviewed release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable X.Y.Z with release notes on main
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency: kntp-release
+jobs:
+  source:
+    name: Validate release version and main commit
+    if: github.ref == 'refs/heads/main' && github.repository == 'stoyickerorg/kntp'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 .scripts/github/candidate.py validate
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          test -z "$(git tag --list "$VERSION")"
+
+  verify:
+    needs: source
+    uses: ./.github/workflows/verify.yml
+    with:
+      version: ${{ inputs.version }}
+
+  review:
+    name: Attest artifacts and request review of the Swift checksum
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release-review
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: candidate
+          path: build/release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: build/release/*
+      - env:
+          SOURCE: ${{ github.sha }}
+          RUN: ${{ github.run_id }}
+        run: python3 .scripts/github/candidate.py pin
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh auth setup-git
+          git switch -c "release/$VERSION-$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Package.swift release.json
+          git commit -m "Pin KNTP $VERSION and its verified candidate"
+          git push origin HEAD
+          gh pr create --base main --title "Release $VERSION" --body-file "changelog/$VERSION"
+          gh pr merge --auto
