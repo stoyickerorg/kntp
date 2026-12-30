@@ -1,31 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-cp -R kntp/build/XCFrameworks/release/KNTPCore.xcframework .
-cp LICENSE NOTICE KNTPCore.xcframework/
-python3 .scripts/github/check-apple.py
+root=$PWD
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/samples"
+cp -R samples/swiftui "$work/samples/"
+cp -R Sources Tests README.md "$work/"
+cp .scripts/github/Package.local.swift "$work/Package.swift"
+ditto kntp/build/XCFrameworks/release/KNTPCore.xcframework "$work/KNTPCore.xcframework"
+cp LICENSE NOTICE "$work/KNTPCore.xcframework/"
+cd "$work"
+python3 "$root/.scripts/github/check-apple.py"
 swift test
-# Build against the local package before pinning the release URL.
 xcodebuild -project samples/swiftui/Clock.xcodeproj -scheme Clock \
   -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
-ditto -c -k --keepParent KNTPCore.xcframework KNTPCore.xcframework.zip
-CHECKSUM=$(swift package compute-checksum KNTPCore.xcframework.zip)
-export CHECKSUM
-python3 - <<'PY'
-from pathlib import Path
-import os
-import re
-
-manifest = Path("Package.swift")
-text = manifest.read_text()
-version = os.environ["VERSION"]
-checksum = os.environ["CHECKSUM"]
-if not re.fullmatch("[0-9a-f]{64}", checksum):
-    raise ValueError("Invalid checksum")
-url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{version}/KNTPCore.xcframework.zip'
-local = 'path: "KNTPCore.xcframework"'
-if text.count(local) != 1:
-    raise ValueError("Expected one local SwiftPM target")
-manifest.write_text(text.replace(local, f'url: "{url}", checksum: "{checksum}"'))
-PY
-swift package dump-package >/dev/null
+if [[ ${1:-} == release ]]; then
+  dest="$root/build/release"
+  mkdir -p "$dest"
+  ditto -c -k --keepParent KNTPCore.xcframework "$dest/KNTPCore.xcframework.zip"
+  swift package compute-checksum "$dest/KNTPCore.xcframework.zip" >"$dest/swift.sha256"
+fi

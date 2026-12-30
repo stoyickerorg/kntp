@@ -13,6 +13,9 @@ def toolchains():
         path.resolve() for path in apps.glob("Xcode*.app")
         if re.fullmatch(r"Xcode(?:_[0-9.]+)?", path.stem)
     })
+    if not os.getenv("ALL_XCODES"):
+        selected = Path(subprocess.check_output(["xcode-select", "-p"], text=True).strip()).resolve()
+        candidates = [app for app in candidates if app in selected.parents]
     for app in candidates:
         env = dict(os.environ, DEVELOPER_DIR=str(app / "Contents/Developer"))
         info = subprocess.check_output(["xcrun", "swiftc", "--version"], env=env, text=True)
