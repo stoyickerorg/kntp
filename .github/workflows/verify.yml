@@ -144,7 +144,7 @@ jobs:
             :kntp:publishAllPublicationsToCandidateRepository
           ./gradlew -p verification/maven-consumer --no-build-cache --no-configuration-cache \
             -PreleaseVersion="$VERSION" -PcandidateRepository="$PWD/kntp/build/candidate" compileKotlin
-          python3 .scripts/github/check-jvm.py kntp/build/candidate/io/github/stoyickerorg/kntp/kntp-jvm/"$VERSION"/kntp-jvm-"$VERSION".jar kntp/build/candidate/io/github/stoyickerorg/kntp/kntp-android/"$VERSION"/*.aar
+          python3 .scripts/github/check-jvm.py kntp/build/candidate/io/github/stoyicker/kntp/kntp-jvm/"$VERSION"/kntp-jvm-"$VERSION".jar kntp/build/candidate/io/github/stoyicker/kntp/kntp-android/"$VERSION"/*.aar
           python3 .scripts/github/candidate.py prepare
       - if: inputs.version
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

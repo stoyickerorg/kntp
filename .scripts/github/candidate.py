@@ -13,7 +13,7 @@ OUT = Path("build/release")
 BINARY = "KNTPCore.xcframework.zip"
 MAVEN = "maven.zip"
 RECORD = Path("release.json")
-GROUP = "io.github.stoyickerorg.kntp"
+GROUP = "io.github.stoyicker.kntp"
 REPO = "stoyickerorg/kntp"
 
 

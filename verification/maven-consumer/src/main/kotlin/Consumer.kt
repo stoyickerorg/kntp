@@ -1,5 +1,5 @@
-import io.github.stoyickerorg.kntp.NTPServer
-import io.github.stoyickerorg.kntp.SynchronizedSNTPClient
+import io.github.stoyicker.kntp.NTPServer
+import io.github.stoyicker.kntp.SynchronizedSNTPClient
 
 fun compilePublishedApi() {
   val client = SynchronizedSNTPClient(NTPServer("localhost"))

@@ -6,7 +6,7 @@ plugins {
 
 android {
   compileSdk = 37
-  namespace = "io.github.stoyickerorg.kntp.sample.nativeandroid"
+  namespace = "io.github.stoyicker.kntp.sample.nativeandroid"
   defaultConfig {
     minSdk = 26
     targetSdk = 37

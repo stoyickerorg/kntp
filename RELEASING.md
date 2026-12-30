@@ -8,7 +8,7 @@ Replace those constants and registry endpoints in the sandbox first.
 
 ## One-time setup
 
-- Verify namespace ownership for `io.github.stoyickerorg.kntp`, a published
+- Verify namespace ownership for `io.github.stoyicker.kntp`, a published
   PGP public key and its full fingerprint. Protect version tags from
   modification and deletion. Allow release creation by GitHub Actions.
 - Restrict both GitHub environments to main. In `release-review`, set

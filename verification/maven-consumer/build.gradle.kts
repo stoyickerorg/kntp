@@ -10,7 +10,7 @@ repositories {
         url = uri(candidate.getOrElse("https://repo.maven.apache.org/maven2/"))
       }
     }
-    filter { includeGroup("io.github.stoyickerorg.kntp") }
+    filter { includeGroup("io.github.stoyicker.kntp") }
   }
   mavenCentral()
 }
@@ -18,5 +18,5 @@ repositories {
 val releaseVersion = providers.gradleProperty("releaseVersion").get()
 
 dependencies {
-  implementation("io.github.stoyickerorg.kntp:kntp:$releaseVersion")
+  implementation("io.github.stoyicker.kntp:kntp:$releaseVersion")
 }

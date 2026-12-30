@@ -8,7 +8,7 @@ plugins {
 
 kotlin {
   android {
-    namespace = "io.github.stoyickerorg.kntp.sample.shared"
+    namespace = "io.github.stoyicker.kntp.sample.shared"
     compileSdk = 37
     minSdk = 26
   }
@@ -22,7 +22,7 @@ kotlin {
     it.binaries
       .framework {
         baseName = project.name
-        binaryOption("bundleId", "KNTPSample")
+        binaryOption("bundleId", "io.github.stoyicker.kntp.sample.shared")
         binaryOption("bundleShortVersionString", version as String)
         binaryOption("bundleVersion", version as String)
       }
