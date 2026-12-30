@@ -55,7 +55,7 @@ class ReleaseTest(unittest.TestCase):
         for file in (candidate.OUT / candidate.BINARY, candidate.OUT / candidate.MAVEN,
                      Path("Package.swift"), candidate.OUT / "swift.sha256"):
             original = file.read_bytes()
-            file.write_bytes(b"changed")
+            file.write_bytes(original + b"changed")
             with self.assertRaises(ValueError):
                 candidate.verify(self.info, True)
             file.write_bytes(original)
