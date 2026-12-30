@@ -15,6 +15,8 @@ repositories {
   mavenCentral()
 }
 
+val releaseVersion = providers.gradleProperty("releaseVersion").get()
+
 dependencies {
-  implementation("io.github.stoyickerorg.kntp:kntp:${providers.gradleProperty("releaseVersion").get()}")
+  implementation("io.github.stoyickerorg.kntp:kntp:$releaseVersion")
 }
