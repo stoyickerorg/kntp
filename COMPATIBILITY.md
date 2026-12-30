@@ -29,3 +29,14 @@ Its deployment minimums are iOS 18, tvOS 18 and macOS 15.
 The Apple minimums in the table apply to Kotlin/Native and
 the underlying framework. CI checks the binary deployment metadata against
 those minimums and compiles the Swift API at the SwiftPM minimums.
+
+### Swift export
+
+Keep the SwiftPM adapter while [Kotlin Swift export](https://kotlinlang.org/docs/native-swift-export-mappings.html)
+requires callers to supply default arguments and exports value classes as
+wrappers. The public API accepts Swift `Duration` and allows callers to override
+one timeout while taking the defaults for all other settings.
+
+Evaluate a replacement by running the existing Swift package tests unchanged
+against the generated product. Also run the README and SwiftUI builds and
+check the framework deployment metadata for each supported architecture.

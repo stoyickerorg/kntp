@@ -20,6 +20,17 @@ final class KNTPTests: XCTestCase {
         XCTAssertNil(client.currentEpochTime)
     }
 
+    func testSwiftDurationWithOmittedArguments() {
+        let timeout: Swift.Duration = .milliseconds(750)
+        let server = NTPServer(hostName: "localhost", dnsResolutionTimeout: timeout)
+        let client = SNTPClient(server)
+        let current: Swift.Duration? = client.currentEpochTime
+        XCTAssertNil(current)
+        XCTAssertEqual(client.ntpServers.first?.dnsResolutionTimeout, timeout)
+        XCTAssertEqual(server.queryReadTimeout, .seconds(5))
+        XCTAssertEqual(client.synchronizationInterval, .seconds(64))
+    }
+
     func testWholeMillisecondConversion() {
         let server = NTPServer(
             hostName: "localhost",
