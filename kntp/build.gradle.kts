@@ -70,8 +70,6 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 mavenPublishing {
-  publishToMavenCentral(automaticRelease = true)
-  signAllPublications()
   pom {
     name.set(project.name)
     description.set("SNTP client for JVM, Android, Linux, Apple and Kotlin Multiplatform hosts.")
@@ -156,4 +154,10 @@ tasks.register<VerifyPublications>("verifyPublications") {
   poms.from(generatedPoms)
   coordinates.set(expectedCoordinates)
   report.set(layout.buildDirectory.file("reports/publications.txt"))
+}
+
+// Signing and Central credentials belong exclusively to promotion.
+publishing.repositories.maven {
+  name = "candidate"
+  url = layout.buildDirectory.dir("candidate").get().asFile.toURI()
 }
