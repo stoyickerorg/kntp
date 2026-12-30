@@ -141,7 +141,7 @@ jobs:
           ALL_XCODES=1 .scripts/github/package-apple.sh release
           ./gradlew --no-build-cache --no-configuration-cache -Pversion="$VERSION" \
             :kntp:publishAllPublicationsToCandidateRepository
-          ./gradlew -p .scripts/consumer --no-build-cache --no-configuration-cache \
+          ./gradlew -p verification/maven-consumer --no-build-cache --no-configuration-cache \
             -PreleaseVersion="$VERSION" -PcandidateRepository="$PWD/kntp/build/candidate" compileKotlin
           python3 .scripts/github/check-jvm.py kntp/build/candidate/io/github/stoyickerorg/kntp/kntp-jvm/"$VERSION"/kntp-jvm-"$VERSION".jar kntp/build/candidate/io/github/stoyickerorg/kntp/kntp-android/"$VERSION"/*.aar
           python3 .scripts/github/candidate.py prepare
