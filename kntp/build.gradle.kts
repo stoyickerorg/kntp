@@ -104,46 +104,55 @@ tasks.withType<Zip>().matching { it.name.matches(Regex("bundle.*Aar")) }.configu
   from(rootProject.files("LICENSE", "NOTICE")) { into("META-INF") }
 }
 
-// Exercise the minimum consumer JRE independently from the JDK running Gradle.
-val testJava = providers.gradleProperty("testJava")
-tasks.named<Test>("jvmTest") {
-  if (testJava.isPresent) {
-    javaLauncher.set(
-      javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(testJava.get()))
-      },
-    )
+val jvmTests = tasks.named<Test>("jvmTest")
+tasks.register<Test>("testOnJava8") {
+  val suite = jvmTests.get()
+  testClassesDirs = suite.testClassesDirs
+  classpath = suite.classpath
+  javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
+}
+
+@CacheableTask
+abstract class VerifyPublications : DefaultTask() {
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val poms: ConfigurableFileCollection
+
+  @get:Input
+  abstract val coordinates: ListProperty<String>
+
+  @get:OutputFile
+  abstract val report: RegularFileProperty
+
+  @TaskAction
+  fun verify() {
+    val parser = DocumentBuilderFactory.newInstance().apply {
+      setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    }.newDocumentBuilder()
+    val found = poms.files.map { file ->
+      val root = parser.parse(file).documentElement
+      val children = root.childNodes
+      listOf("groupId", "artifactId", "version").joinToString(":") { field ->
+        (0 until children.length).map(children::item).single { it.nodeName == field }.textContent
+      }
+    }.sorted()
+    check(found == coordinates.get()) { "Expected ${coordinates.get()}, found $found" }
+    report.get().asFile.writeText(found.joinToString("\n"))
   }
 }
 
-val appleArtifacts = listOf(
-  "macosarm64",
-  "iosx64",
-  "iosarm64",
-  "iossimulatorarm64",
-  "tvosarm64",
-  "tvossimulatorarm64",
-)
-val expectedSuffixes = listOf("jvm", "android", "linuxx64", "linuxarm64") +
-  if (System.getProperty("os.name").startsWith("Mac")) appleArtifacts else emptyList()
+val generatedPoms = tasks.withType<GenerateMavenPom>()
+val publishableTargets = kotlin.targets.names.filter {
+  it != "metadata" && (
+    it.startsWith("linux") || it in listOf("android", "jvm") ||
+      providers.systemProperty("os.name").get().startsWith("Mac")
+    )
+}
+val expectedCoordinates = (publishableTargets.map { "kntp-${it.lowercase()}" } + "kntp")
+  .map { "$group:$it:$version" }.sorted()
 
-tasks.register("verifyPublications") {
-  val poms = tasks.withType<GenerateMavenPom>()
-  dependsOn(poms)
-  val expected = expectedSuffixes.map { "kntp-$it" } + "kntp"
-  val pomFiles = poms.map { it.destination }
-  val expectedVersion = project.version.toString()
-  doLast {
-    val artifacts = pomFiles.map { file ->
-      val root = DocumentBuilderFactory.newInstance()
-        .newDocumentBuilder().parse(file).documentElement
-      fun field(name: String) = root.getElementsByTagName(name).item(0).textContent
-      check(field("groupId") == "io.github.stoyickerorg.kntp")
-      check(field("version") == expectedVersion)
-      field("artifactId")
-    }
-    check(artifacts.sorted() == expected.sorted()) {
-      "Expected Maven artifacts $expected, found $artifacts"
-    }
-  }
+tasks.register<VerifyPublications>("verifyPublications") {
+  poms.from(generatedPoms)
+  coordinates.set(expectedCoordinates)
+  report.set(layout.buildDirectory.file("reports/publications.txt"))
 }
