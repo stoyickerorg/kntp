@@ -60,7 +60,7 @@ def wait(deployment, name, accepted):
         state = status["deploymentState"]
         if state in accepted:
             return state
-        require(state in {"PENDING", "VALIDATING", "PUBLISHING"}, f"Unexpected Central status {state}")
+        require(state in {"PENDING", "VALIDATING", "VALIDATED", "PUBLISHING"}, f"Unexpected Central status {state}")
         time.sleep(10)
     raise TimeoutError("Check the deployment before resuming")
 
