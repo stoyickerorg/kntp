@@ -42,8 +42,7 @@ internal actual fun resolveHost(
   hostName: String,
   includeINET: Boolean,
   includeINET6: Boolean,
-): Iterable<String> =
-  AppleLookup().resolve(hostName, includeINET, includeINET6)
+): Iterable<String> = AppleLookup().resolve(hostName, includeINET, includeINET6)
 
 @OptIn(ExperimentalForeignApi::class)
 private class AppleLookup {

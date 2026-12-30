@@ -1,14 +1,19 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-KTLINT_VERSION="0.50.0"
-TARGET="build/ktlint-$KTLINT_VERSION/ktlint"
+version=2.0.0
+digest=863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
+target="build/ktlint-$version/ktlint"
 
-if [ ! -f "$TARGET" ]; then
-  mkdir -p "$(dirname "$TARGET")"
-  curl -L "https://github.com/pinterest/ktlint/releases/download/$KTLINT_VERSION/ktlint" > "$TARGET"
-  chmod u+x "$TARGET"
+if [[ ! -f "$target" ]]; then
+  mkdir -p "$(dirname "$target")"
+  tmp=$(mktemp "$target.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL --retry 3 "https://github.com/ktlint/ktlint/releases/download/$version/ktlint" -o "$tmp"
+  echo "$digest  $tmp" | shasum -a 256 -c -
+  mv "$tmp" "$target"
+else
+  echo "$digest  $target" | shasum -a 256 -c -
 fi
-
-# shellcheck disable=SC2046
-"$TARGET" --reporter plain $(git ls-tree --full-tree --name-only -r HEAD | grep -e "\.kt" -e "\.kts")
+chmod u+x "$target"
+git ls-files -z -- '*.kt' '*.kts' | xargs -0 "$target"

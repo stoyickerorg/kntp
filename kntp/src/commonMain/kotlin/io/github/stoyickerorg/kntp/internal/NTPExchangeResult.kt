@@ -6,10 +6,7 @@ package io.github.stoyickerorg.kntp.internal
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-internal data class NTPExchangeResult(
-  val returnTime: Duration,
-  val ntpPacket: NTPPacket,
-) {
+internal data class NTPExchangeResult(val returnTime: Duration, val ntpPacket: NTPPacket) {
   val roundTripDelay: Duration
     get() = ntpPacket.run {
       val originEpochMillis = originateTimestamp.asEpochTimestamp.epochTime.inWholeMilliseconds

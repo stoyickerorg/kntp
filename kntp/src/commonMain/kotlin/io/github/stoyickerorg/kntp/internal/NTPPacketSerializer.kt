@@ -9,8 +9,7 @@ internal class NTPPacketSerializer {
     }
   }
 
-  private fun NTPTimestamp.toByteArray(): ByteArray =
-    ByteArray(Long.SIZE_BYTES) { index ->
-      (bits ushr ((Long.SIZE_BYTES - 1 - index) * Byte.SIZE_BITS)).toByte()
-    }
+  private fun NTPTimestamp.toByteArray(): ByteArray = ByteArray(Long.SIZE_BYTES) { index ->
+    (bits ushr ((Long.SIZE_BYTES - 1 - index) * Byte.SIZE_BITS)).toByte()
+  }
 }

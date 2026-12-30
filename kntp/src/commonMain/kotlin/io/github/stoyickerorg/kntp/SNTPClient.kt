@@ -71,6 +71,7 @@ class SNTPClient(
 /** Starts polling immediately. The first estimate may still be pending on return. */
 @OptIn(ExperimentalObjCRefinement::class)
 @HiddenFromObjC
+@Suppress("ktlint:standard:function-naming")
 fun SynchronizedSNTPClient(
   vararg ntpServers: NTPServer,
   synchronizationInterval: Duration = 64.seconds,
