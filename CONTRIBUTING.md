@@ -31,10 +31,9 @@ tag contains the remote binary URL. If GitHub fails after Maven succeeds, recove
 the GitHub release separately to avoid publishing the same Maven version twice.
 
 Each Apple platform and architecture is declared in `kntp/build.gradle.kts`.
-One XCFramework packages the slices. The compatibility job discovers installed
-stable Xcodes and SDKs on macos-latest weekly. PRs and merge groups run
-the same probe on the Mac build runner. Each compatible compiler
-(Swift 6.2 or newer) type-checks
+One XCFramework packages the slices. PRs and merge groups run the Swift
+probe on the Mac build runner. Each compatible compiler (Swift 6.2 or newer)
+type-checks
 the Swift API for every packaged architecture. This checks SDK compatibility,
 not runtime behavior on every OS version. For a new platform, extend the SDK map
 in `.scripts/github/check-apple.py` alongside the Kotlin targets.

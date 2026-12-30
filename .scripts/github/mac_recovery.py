@@ -5,10 +5,8 @@ import subprocess
 
 REPO = "stoyickerorg/kntp"
 BUILD = ".github/workflows/build.yml"
-APPLE = ".github/workflows/apple.yml"
 JOBS = {
     BUILD: {"build", "Apple tests"},
-    APPLE: {"swift"},
 }
 ACQUISITION = "The job was not acquired by Runner of type hosted even after multiple attempts"
 CAPACITY = "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
