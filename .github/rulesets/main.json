@@ -24,10 +24,9 @@
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": false,
       "required_status_checks": [
-        {"context": "barrier-build", "integration_id": 15368},
-        {"context": "swift", "integration_id": 15368},
-        {"context": "codeql", "integration_id": 15368},
-        {"context": "ktlint", "integration_id": 15368}
+        {"context": "Confirm required platform checks passed", "integration_id": 15368},
+        {"context": "Scan Kotlin and Java with CodeQL", "integration_id": 15368},
+        {"context": "Check formatting and automation", "integration_id": 15368}
       ]
     }}
   ]
