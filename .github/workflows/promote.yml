@@ -67,7 +67,7 @@ jobs:
           cache: 'false'
       - env:
           VERSION: ${{ needs.publish.outputs.version }}
-        run: ./gradlew -p .scripts/consumer --no-build-cache -PreleaseVersion="$VERSION" compileKotlin
+        run: ./gradlew -p verification/maven-consumer --no-build-cache -PreleaseVersion="$VERSION" compileKotlin
 
   swift:
     name: Resolve and test the public SwiftPM tag
