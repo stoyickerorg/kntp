@@ -15,40 +15,51 @@ Files written for kntp need no fork notice. When modifying a file inherited
 from NetworkTime, keep its existing change notice or add one if missing
 under [Apache 2.0 section 4(b)](LICENSE). One notice covers subsequent edits.
 
-## Release kntp
+## Run checks
 
-Verify ownership of the Maven Central namespace `io.github.stoyickerorg.kntp`.
-Configure repository secrets `MAVEN_CENTRAL_USER` and `MAVEN_CENTRAL_PASSWORD`
-with portal token credentials, plus `GPG_SIGNING_KEY_ID`, `GPG_SIGNING_PASSWORD`
-and `GPG_SIGNING_IN_MEMORY_KEY` for the signing key.
+Use a full JDK with javac and jlink (CI uses Temurin 25) and Android SDK 37.
+Install a Java 8 JDK alongside it for the minimum-runtime test. If Gradle
+cannot discover it, set JAVA_HOME_8_X64 and pass
+`-Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64`.
 
-After CI passes, add release notes in `changelog/X.Y.Z` on main. From the clean
-release commit run `.scripts/dispatch_release.sh -v X.Y.Z`. This pushes a dispatch
-tag and starts publication. The workflow verifies ancestry, tests the library,
-checks Swift imports, publishes Maven artifacts and creates a release tag with
-a SwiftPM checksum pointing at the zipped GitHub release asset. Only the release
-tag contains the remote binary URL. If GitHub fails after Maven succeeds, recover
-the GitHub release separately to avoid publishing the same Maven version twice.
+```sh
+./gradlew :kntp:jvmTest :kntp:testOnJava8 :kntp:testAndroidHostTest :kntp:verifyPublications
+.scripts/check_ktlint.sh
+python3 -B -m unittest discover -s .scripts/github
+```
 
-Each Apple platform and architecture is declared in `kntp/build.gradle.kts`.
-One XCFramework packages the slices. PRs and merge groups run the Swift
-probe on the Mac build runner. Each compatible compiler (Swift 6.2 or newer)
-type-checks
-the Swift API for every packaged architecture. This checks SDK compatibility,
-not runtime behavior on every OS version. For a new platform, extend the SDK map
-in `.scripts/github/check-apple.py` alongside the Kotlin targets.
+Local Gradle builds reuse configuration and task outputs and run independent
+projects in parallel. Adjust `--max-workers` for available memory. To diagnose
+stale state, use `--no-build-cache --no-configuration-cache --rerun-tasks`.
 
-## Test the Swift package
+### Optional shared cache
 
-On an Apple silicon Mac with Xcode 26 or newer, run the following from the repository root.
+With Python 3 and an authenticated GitHub CLI, run
+`.scripts/gradle-with-cache :kntp:jvmTest` from a trusted checkout. This
+opts into trusting compiled outputs from stoyickerorg/kntp main. The helper
+checks for a recent successful push, validates the artifact digest, and
+imports missing task keys under `.gradle/main-cache`. It never uploads.
+Delete that directory to reset. Ordinary Gradle invocations stay independent.
+
+The producer exports at most 64 MiB from a dedicated Linux task cache and
+keeps it for two days. The wrapper skips repeat downloads and continues
+locally if offline. This is a snapshot, so a warm machine or a different
+toolchain may see no benefit. GitHub Actions also restores Gradle User Home
+state automatically. Only trusted main pushes save shared state.
+
+### Swift
+
+On Apple silicon with Xcode 26 or newer, run the following from the root.
 
 ```sh
 ./gradlew -PswiftPackage -Pversion=1.0.0 :kntp:assembleKNTPCoreReleaseXCFramework
-ditto kntp/build/XCFrameworks/release/KNTPCore.xcframework KNTPCore.xcframework
-swift test
-python3 .scripts/github/check-apple.py
+.scripts/github/package-apple.sh
 ```
 
-The SwiftPM product exposes the Swift sources in `Sources/KNTP`. The
-`-PswiftPackage` flag gives the binary its own module name so that Swift callers
-import `KNTP`. Standalone builds use the original `KNTP` framework name.
+The check tests the overlay, the README example and SwiftUI in a temporary
+workspace using the selected stable Xcode. Set ALL_XCODES=1 to type-check
+every slice with each compatible installed stable toolchain. This verifies
+SDK compatibility. It does not run every OS version. For a new target, update
+the Gradle declarations, gradle/native-targets.txt and the Apple SDK mapping.
+
+See [release operations](RELEASING.md) for staging and promotion.
