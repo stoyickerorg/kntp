@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+python3 .scripts/github/task_cache.py fetch || echo "Snapshot unavailable. Continuing locally." >&2
+exec ./gradlew -PtaskCacheDir="$PWD/.gradle/main-cache" "$@"
