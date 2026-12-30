@@ -31,12 +31,26 @@ def validate(version):
     require((Path("changelog") / version).read_text().strip(), "Missing release notes")
 
 
-def manifest(version, digest):
-    local = Path(".scripts/github/Package.local.swift").read_text()
-    marker = 'path: "KNTPCore.xcframework"'
-    require(local.count(marker) == 1, "Expected one local binary")
+LOCAL = 'path: "KNTPCore.xcframework"'
+
+
+def local_manifest():
+    text = Path("Package.swift").read_text()
+    if RECORD.exists():
+        info = json.loads(RECORD.read_text())
+        text = text.replace(remote(info["version"], info["files"][BINARY]), LOCAL)
+    require(text.count(LOCAL) == 1, "Release record and Swift manifest disagree")
+    return text
+
+
+def remote(version, digest):
     url = f"https://github.com/{REPO}/releases/download/{version}/{BINARY}"
-    return local.replace(marker, f'url: "{url}", checksum: "{digest}"')
+    return f'url: "{url}", checksum: "{digest}"'
+
+
+def manifest(version, digest):
+    local = local_manifest()
+    return local.replace(LOCAL, remote(version, digest))
 
 
 def bundle(version):
@@ -89,7 +103,9 @@ def verify(metadata, reviewed):
 
 if __name__ == "__main__":
     command = sys.argv[1]
-    if command == "validate":
+    if command == "local":
+        print(local_manifest(), end="")
+    elif command == "validate":
         validate(os.environ["VERSION"])
     elif command == "prepare":
         version = os.environ["VERSION"]
