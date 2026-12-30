@@ -143,10 +143,12 @@ abstract class VerifyPublications : DefaultTask() {
 }
 
 val generatedPoms = tasks.withType<GenerateMavenPom>()
-val nativeTargets = providers.fileContents(rootProject.layout.projectDirectory.file("gradle/native-targets.txt"))
-  .asText.get().lines().filter(String::isNotBlank).map { it.replace("_", "") }
+val nativeTargets =
+  providers.fileContents(rootProject.layout.projectDirectory.file("gradle/native-targets.txt"))
+    .asText.get().lines().filter(String::isNotBlank).map { it.replace("_", "") }
 val onMac = providers.systemProperty("os.name").get().startsWith("Mac")
-val publishableTargets = listOf("jvm", "android") + nativeTargets.filter { onMac || it.startsWith("linux") }
+val publishableTargets =
+  listOf("jvm", "android") + nativeTargets.filter { onMac || it.startsWith("linux") }
 val expectedCoordinates = (publishableTargets.map { "kntp-${it.lowercase()}" } + "kntp")
   .map { "$group:$it:$version" }.sorted()
 
