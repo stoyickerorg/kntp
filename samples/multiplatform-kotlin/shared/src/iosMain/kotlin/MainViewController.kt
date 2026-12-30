@@ -2,5 +2,5 @@
 import androidx.compose.ui.window.ComposeUIViewController
 import root.MainScreen
 
-@Suppress("unused") // Used from sample iOS app XCode project
+@Suppress("unused", "ktlint:standard:function-naming") // Used from sample iOS app XCode project
 fun MainViewController() = ComposeUIViewController { MainScreen() }
