@@ -27,11 +27,8 @@ def metadata(group, artifact, version):
 
 
 catalog = tomllib.loads(Path("gradle/libs.versions.toml").read_text())
-required = {
-    "linux_x64", "linux_arm64",
-    "ios_arm64", "ios_x64", "ios_simulator_arm64", "macos_arm64",
-    "tvos_arm64", "tvos_simulator_arm64",
-}
+required = set(Path("gradle/native-targets.txt").read_text().split())
+
 
 def check_variants(name, expected):
     entry = catalog["libraries"][name]
