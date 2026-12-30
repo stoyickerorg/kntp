@@ -6,7 +6,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/samples"
 cp -R samples/swiftui "$work/samples/"
 cp -R Sources Tests README.md "$work/"
-cp .scripts/github/Package.local.swift "$work/Package.swift"
+python3 .scripts/github/candidate.py local >"$work/Package.swift"
 ditto kntp/build/XCFrameworks/release/KNTPCore.xcframework "$work/KNTPCore.xcframework"
 cp LICENSE NOTICE "$work/KNTPCore.xcframework/"
 cd "$work"
