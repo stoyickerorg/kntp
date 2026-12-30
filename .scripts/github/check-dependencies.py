@@ -33,12 +33,22 @@ required = {
     "tvos_arm64", "tvos_x64", "tvos_simulator_arm64",
 }
 
-for name in ("kotlinx-coroutines-core", "kotlinx-serialization-json-okio", "okio"):
+def check_variants(name, expected):
     entry = catalog["libraries"][name]
-    version = catalog["versions"][entry["version"]["ref"]]
+    version = entry["version"]
+    if isinstance(version, dict):
+        version = catalog["versions"][version["ref"]]
     group, artifact = entry["module"].split(":")
     variants = metadata(group, artifact, version)["variants"]
     targets = {v["attributes"].get("org.jetbrains.kotlin.native.target") for v in variants}
-    if required - targets:
-        raise SystemExit(f"{name} {version} lacks {sorted(required - targets)}")
-    print(f"{name} {version} supports {len(required)} required native targets")
+    if expected - targets:
+        raise SystemExit(f"{name} {version} lacks {sorted(expected - targets)}")
+    print(f"{name} {version} supports {len(expected)} required native targets")
+
+
+for name in ("kotlinx-coroutines-core", "kotlinx-serialization-json-okio", "okio"):
+    check_variants(name, required)
+
+# The shared sample uses Compose on iOS, including the Intel simulator.
+for name in ("compose-runtime", "compose-foundation", "compose-material3", "kotlinx-datetime"):
+    check_variants(name, {"ios_arm64", "ios_x64", "ios_simulator_arm64"})
