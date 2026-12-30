@@ -60,7 +60,11 @@ def fetch():
             raise ValueError("Unexpected cache producer")
         for item in json.loads(api(f"runs/{run['id']}/artifacts"))["artifacts"]:
             if item["name"] == "gradle-tasks" and not item["expired"] and item["size_in_bytes"] <= LIMIT + 1024**2:
+                marker = Path(".gradle/main-cache/seed")
+                if marker.exists() and marker.read_text() == item["digest"]:
+                    return
                 install(api(f"artifacts/{item['id']}/zip"), item["digest"], Path(".gradle/main-cache"))
+                marker.write_text(item["digest"])
                 print("Seeded from", run["head_sha"])
                 return
     print("No recent snapshot available")
