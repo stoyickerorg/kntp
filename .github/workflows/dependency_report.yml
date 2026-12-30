@@ -11,7 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/submitDependencyReport
+      - uses: actions/setup-java@v6
         with:
-          module: kntp
-          github-token: ${{ github.token }}
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/dependency-submission@v6.5.0
+        with:
+          dependency-graph: generate-and-submit
+          additional-arguments: --no-configuration-cache
