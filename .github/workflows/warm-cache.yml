@@ -1,0 +1,31 @@
+name: Share verified Gradle outputs
+on:
+  push:
+    branches: [main]
+    paths: ['**/*.kt', '**/*.kts', 'gradle/**', 'gradle.properties', '**/src/**', '.github/workflows/warm-cache.yml']
+permissions:
+  contents: read
+concurrency:
+  group: main-cache
+  cancel-in-progress: true
+jobs:
+  seed:
+    name: Test JVM and Android and export task outputs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/gradle
+      - run: |
+          ./gradlew -PtaskCacheDir="$RUNNER_TEMP/tasks" :kntp:jvmTest :kntp:testAndroidHostTest \
+            :samples:android:assembleDebug :samples-multiplatform-kotlin-android:assembleDebug \
+            :samples-multiplatform-kotlin-jvm:compileKotlinJvm
+          python3 .scripts/github/task_cache.py export "$RUNNER_TEMP/tasks" "$RUNNER_TEMP/snapshot"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gradle-tasks
+          path: ${{ runner.temp }}/snapshot
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0

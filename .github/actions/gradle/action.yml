@@ -1,0 +1,22 @@
+name: Prepare the Gradle toolchain
+description: Use the project JDK and read-only Gradle state outside trusted pushes.
+inputs:
+  cache:
+    description: Restore Gradle User Home
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        distribution: temurin
+        java-version: 25
+    - shell: bash
+      run: |
+        "$JAVA_HOME/bin/javac" -version
+        "$JAVA_HOME/bin/jlink" --version
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        cache-provider: basic
+        cache-disabled: ${{ inputs.cache != 'true' }}
+        cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
