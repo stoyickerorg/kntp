@@ -1,7 +1,7 @@
 name: Recover unassigned Apple jobs
 on:
   workflow_run:
-    workflows: [Build, Apple compatibility]
+    workflows: [Build]
     types: [completed]
 
 permissions: {}

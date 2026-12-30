@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-from mac_recovery import ACQUISITION, APPLE, BUILD, CAPACITY, REPO, queue_retry, recover
+from mac_recovery import ACQUISITION, BUILD, CAPACITY, REPO, queue_retry, recover
 
 
 class RecoveryTest(unittest.TestCase):
@@ -37,9 +37,8 @@ class RecoveryTest(unittest.TestCase):
             self.mac["name"] = name
             self.assertEqual(self.requests(), [("actions/jobs/5/rerun", "POST")])
 
-    def test_swift_push(self):
-        self.run.update(path=APPLE, event="push", head_branch="main", conclusion="cancelled")
-        self.mac.update(name="swift", labels=["macos-latest"])
+    def test_build_push(self):
+        self.run.update(path=BUILD, event="push", head_branch="main", conclusion="cancelled")
         self.gate["conclusion"] = "success"
         self.assertEqual(self.requests(), [("actions/jobs/5/rerun", "POST")])
         self.run["head_sha"] = "old"
