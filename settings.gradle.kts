@@ -28,3 +28,12 @@ dependencyResolutionManagement {
     mavenCentral()
   }
 }
+
+// An isolated directory lets CI export just this build's task outputs.
+providers.gradleProperty("taskCacheDir").orNull?.let { path ->
+  buildCache {
+    local {
+      directory = file(path)
+    }
+  }
+}
