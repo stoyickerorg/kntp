@@ -37,3 +37,11 @@ providers.gradleProperty("taskCacheDir").orNull?.let { path ->
     }
   }
 }
+
+// Keep the extractor's compiler constraint out of consumer builds.
+if (providers.gradleProperty("codeql").isPresent) {
+  dependencyResolutionManagement.versionCatalogs.create("libs") {
+    version("kotlin", "2.4.21")
+    version("android-build", "9.3.1")
+  }
+}
