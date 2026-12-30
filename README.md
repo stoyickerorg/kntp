@@ -8,8 +8,8 @@ Create one `SynchronizedSNTPClient` to start polling automatically. Reuse it for
 subsequent reads and stop synchronization when you no longer need it.
 
 ```kotlin
-import io.github.stoyickerorg.kntp.NTPServer
-import io.github.stoyickerorg.kntp.SynchronizedSNTPClient
+import io.github.stoyicker.kntp.NTPServer
+import io.github.stoyicker.kntp.SynchronizedSNTPClient
 
 suspend fun printNetworkTime() {
   val client = SynchronizedSNTPClient(NTPServer("time.google.com"))
@@ -52,7 +52,7 @@ Replace `VERSION` with a [release version](https://github.com/stoyickerorg/kntp/
 **Gradle** · Add the dependency from Maven Central to your app or shared source set.
 
 ```kotlin
-implementation("io.github.stoyickerorg.kntp:kntp:VERSION")
+implementation("io.github.stoyicker.kntp:kntp:VERSION")
 ```
 
 **Swift Package Manager** · Add `https://github.com/stoyickerorg/kntp.git`

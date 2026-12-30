@@ -29,8 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import io.github.stoyickerorg.kntp.NTPServer
-import io.github.stoyickerorg.kntp.SNTPClient
+import io.github.stoyicker.kntp.NTPServer
+import io.github.stoyicker.kntp.SNTPClient
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone

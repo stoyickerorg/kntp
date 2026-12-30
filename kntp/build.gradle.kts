@@ -10,11 +10,11 @@ plugins {
   alias(libs.plugins.vanniktech.publish)
 }
 
-group = "io.github.stoyickerorg.kntp"
+group = "io.github.stoyicker.kntp"
 
 kotlin {
   android {
-    namespace = "io.github.stoyickerorg.kntp"
+    namespace = "io.github.stoyicker.kntp"
     compileSdk = 37
     minSdk = 21
     withHostTest {}
@@ -38,7 +38,7 @@ kotlin {
     target.binaries.framework {
       baseName = frameworkName
       isStatic = true
-      binaryOption("bundleId", "io.github.stoyickerorg.kntp")
+      binaryOption("bundleId", "io.github.stoyicker.kntp")
       binaryOption("bundleShortVersionString", project.version.toString())
       binaryOption("bundleVersion", project.version.toString())
       freeCompilerArgs += "-Xoverride-konan-properties=minVersion.ios=12.0;" +

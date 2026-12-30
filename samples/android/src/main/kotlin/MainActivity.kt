@@ -1,5 +1,5 @@
 // Modified for kntp from TIDAL NetworkTime.
-package io.github.stoyickerorg.kntp.sample.nativeandroid
+package io.github.stoyicker.kntp.sample.nativeandroid
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -34,8 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import io.github.stoyickerorg.kntp.NTPServer
-import io.github.stoyickerorg.kntp.SNTPClient
+import io.github.stoyicker.kntp.NTPServer
+import io.github.stoyicker.kntp.SNTPClient
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneOffset
