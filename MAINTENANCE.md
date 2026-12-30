@@ -3,6 +3,25 @@
 Dependabot checks Gradle and Actions weekly. Use the checks below to decide
 when an upstream change makes an upgrade possible or a workaround unnecessary.
 
+## Reassess the target policy
+
+Review each supported architecture and minimum OS, runtime and toolchain
+version even when upstream still supports it.
+
+1. Identify what keeping that target or minimum costs. Name the upgrades,
+   APIs or simplifications it blocks and the work needed to maintain and test it.
+2. Estimate who would lose support using available adoption data, downstream
+   requirements and user reports. Record gaps in the evidence.
+3. Compare keeping support with raising the minimum or dropping the target.
+   Check whether changing only a sample or the SwiftPM product would unlock
+   the same benefit while preserving the Kotlin library's reach. For example,
+   if a Compose upgrade lacks an Intel iOS simulator variant, evaluate removing
+   that simulator from the shared sample independently of the library.
+4. Recommend the smallest change that justifies the compatibility cost, or
+   retain support. For a breaking library change after the first release,
+   follow the [major release policy](COMPATIBILITY.md), announce the change
+   and document a migration path or the last compatible version.
+
 ## Review checks
 
 - Compare the [CodeQL Kotlin support range](https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/)
