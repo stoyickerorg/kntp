@@ -34,10 +34,18 @@ def validate(version):
 LOCAL = 'path: "KNTPCore.xcframework"'
 
 
-def local_manifest():
-    text = Path("Package.swift").read_text()
-    if RECORD.exists():
-        info = json.loads(RECORD.read_text())
+def local_manifest(source=None):
+    if source:
+        def read(path):
+            return subprocess.check_output(["git", "show", f"{source}:{path}"], text=True)
+
+        text = read("Package.swift")
+        has_record = subprocess.check_output(["git", "ls-tree", source, "--", RECORD])
+        info = json.loads(read(RECORD)) if has_record else None
+    else:
+        text = Path("Package.swift").read_text()
+        info = json.loads(RECORD.read_text()) if RECORD.exists() else None
+    if info:
         text = text.replace(remote(info["version"], info["files"][BINARY]), LOCAL)
     require(text.count(LOCAL) == 1, "Release record and Swift manifest disagree")
     return text
@@ -48,8 +56,8 @@ def remote(version, digest):
     return f'url: "{url}", checksum: "{digest}"'
 
 
-def manifest(version, digest):
-    local = local_manifest()
+def manifest(version, digest, source):
+    local = local_manifest(source)
     return local.replace(LOCAL, remote(version, digest))
 
 
@@ -88,7 +96,7 @@ def record(version, source, run):
 def verify(metadata, reviewed):
     expected = record(metadata["version"], os.environ["SOURCE"], os.environ["RUN"])
     require(metadata == expected, "Candidate identity or bytes differ")
-    text = manifest(metadata["version"], metadata["files"][BINARY])
+    text = manifest(metadata["version"], metadata["files"][BINARY], expected["source"])
     path = Path("Package.swift")
     if reviewed:
         require(path.read_text() == text and json.loads(RECORD.read_text()) == expected,
