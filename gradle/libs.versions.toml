@@ -22,6 +22,7 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 kotlinx-serialization-json-okio = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-okio", version.ref = "kotlinx-serialization-json-okio" }
 
 [plugins]
+consumer-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android-application = { id = "com.android.application", version.ref = "android-build" }
 android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "android-build" }
 compose = { id = "org.jetbrains.compose", version.ref = "compose" }
