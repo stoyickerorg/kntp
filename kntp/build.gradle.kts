@@ -46,9 +46,12 @@ kotlin {
       framework.add(this)
     }
   }
+  applyDefaultHierarchyTemplate()
   sourceSets {
     all { languageSettings.optIn("kotlin.experimental.ExperimentalObjCName") }
-    androidMain.get().kotlin.srcDir("src/jvmMain/kotlin")
+    val jvmAndAndroidMain by creating { dependsOn(commonMain.get()) }
+    androidMain.get().dependsOn(jvmAndAndroidMain)
+    jvmMain.get().dependsOn(jvmAndAndroidMain)
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.kotlinx.coroutines.test)
@@ -142,12 +145,10 @@ abstract class VerifyPublications : DefaultTask() {
 }
 
 val generatedPoms = tasks.withType<GenerateMavenPom>()
-val publishableTargets = kotlin.targets.names.filter {
-  it != "metadata" && (
-    it.startsWith("linux") || it in listOf("android", "jvm") ||
-      providers.systemProperty("os.name").get().startsWith("Mac")
-    )
-}
+val nativeTargets = providers.fileContents(rootProject.layout.projectDirectory.file("gradle/native-targets.txt"))
+  .asText.get().lines().filter(String::isNotBlank).map { it.replace("_", "") }
+val onMac = providers.systemProperty("os.name").get().startsWith("Mac")
+val publishableTargets = listOf("jvm", "android") + nativeTargets.filter { onMac || it.startsWith("linux") }
 val expectedCoordinates = (publishableTargets.map { "kntp-${it.lowercase()}" } + "kntp")
   .map { "$group:$it:$version" }.sorted()
 
