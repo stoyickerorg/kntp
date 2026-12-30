@@ -1,8 +1,7 @@
 # Recurring compatibility review
 
-Dependabot checks Gradle and Actions weekly. The Apple compatibility workflow
-runs manually on the latest macOS image. Use the checks below to decide when
-an upstream change makes an upgrade possible or a workaround unnecessary.
+Dependabot checks Gradle and Actions weekly. Use the checks below to decide
+when an upstream change makes an upgrade possible or a workaround unnecessary.
 
 ## Review checks
 
