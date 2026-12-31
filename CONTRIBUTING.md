@@ -44,8 +44,29 @@ Delete that directory to reset. Ordinary Gradle invocations stay independent.
 The producer exports at most 64 MiB from a dedicated Linux task cache and
 keeps it for two days. The wrapper skips repeat downloads and continues
 locally if offline. This is a snapshot, so a warm machine or a different
-toolchain may see no benefit. GitHub Actions also restores Gradle User Home
-state automatically. Only trusted main pushes save shared state.
+toolchain may see no benefit.
+
+### CI cache policy
+
+[Enhanced caching](https://github.com/gradle/actions/blob/v6.5.0/docs/setup-gradle.md#enhanced-caching)
+restores Gradle User Home, including dependencies and the wrapper, using
+compatible earlier entries when the commit changes. This provider is
+proprietary and free for public repositories. Gradle task outputs use a
+separate directory. Configuration cache entries stay local to the runner.
+
+- Successful PR jobs can save state scoped to their PR merge ref. Task
+  outputs use a key per OS, architecture, job, PR and commit. Later pushes
+  can restore earlier entries in the same PR. Gradle checks each task key.
+- On a cold PR or a queue run, JVM and Android jobs use the same verified
+  main snapshot as developers. A PR cache hit skips that download. Missing
+  or rejected snapshots fall back to local execution.
+- Queue and dependency submission jobs are read-only. Only the Linux
+  producer on main writes shared state. Apple jobs reuse PR-local outputs
+  without an extra Mac allocation on main.
+- Release candidates, published consumer checks and CodeQL skip these
+  caches. Job summaries distinguish User Home transfers, task cache source,
+  restored size and time, and actual task reuse. A restored directory alone
+  does not imply a Gradle task hit.
 
 ### Swift
 
