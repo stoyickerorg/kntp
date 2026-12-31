@@ -26,6 +26,9 @@ jobs:
           test -z "$(git tag --list "$VERSION")"
 
   verify:
+    permissions:
+      contents: read
+      actions: read
     needs: source
     uses: ./.github/workflows/verify.yml
     with:

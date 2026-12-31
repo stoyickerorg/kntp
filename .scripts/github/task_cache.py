@@ -6,12 +6,14 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
 REPO = "stoyickerorg/kntp"
 WORKFLOW = "warm-cache.yml"
 LIMIT = 64 * 1024 * 1024
+CACHE = Path(".gradle/main-cache")
 KEY = re.compile("[0-9a-f]{32}")
 
 
@@ -60,20 +62,46 @@ def fetch():
             raise ValueError("Unexpected cache producer")
         for item in json.loads(api(f"runs/{run['id']}/artifacts"))["artifacts"]:
             if item["name"] == "gradle-tasks" and not item["expired"] and item["size_in_bytes"] <= LIMIT + 1024**2:
-                marker = Path(".gradle/main-cache/seed")
+                marker = CACHE / "seed"
                 if marker.exists() and marker.read_text() == item["digest"]:
-                    return
-                install(api(f"artifacts/{item['id']}/zip"), item["digest"], Path(".gradle/main-cache"))
+                    return run["head_sha"]
+                install(api(f"artifacts/{item['id']}/zip"), item["digest"], CACHE)
                 marker.write_text(item["digest"])
                 print("Seeded from", run["head_sha"])
-                return
+                return run["head_sha"]
     print("No recent snapshot available")
 
 
+def seed(job, exact):
+    # A fallback from an earlier push already contains the imported main entries.
+    if any(KEY.fullmatch(p.name) for p in CACHE.glob("*")):
+        return "PR exact hit" if exact else "PR fallback hit"
+    if job not in {"jvm", "android"}:
+        return "Cold (no matching PR cache)"
+    try:
+        source = fetch()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
+        print(f"::warning::Main snapshot unavailable ({type(error).__name__}). Building locally.")
+        return "Cold (snapshot unavailable)"
+    return f"Verified main snapshot `{source[:12]}`" if source else "Cold (no recent snapshot)"
+
+
+def report():
+    source = seed(os.environ["GITHUB_JOB"], os.getenv("EXACT") == "true")
+    elapsed = max(0, int(time.time()) - int(os.environ["START"]))
+    sizes = [p.stat().st_size for p in CACHE.glob("*") if KEY.fullmatch(p.name)]
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+        print("### Gradle task cache restore", file=summary)
+        print(f"{source} · {len(sizes)} entries · {sum(sizes) / 2**20:.1f} MiB on disk · {elapsed}s",
+              file=summary)
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fetch"]:
+    if sys.argv[1:] == ["ci"]:
+        report()
+    elif sys.argv[1:] == ["fetch"]:
         fetch()
     elif len(sys.argv) == 4 and sys.argv[1] == "export":
         export(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
-        sys.exit("Expected fetch or export SOURCE OUTPUT")
+        sys.exit("Expected ci, fetch or export SOURCE OUTPUT")
