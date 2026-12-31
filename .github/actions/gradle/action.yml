@@ -24,3 +24,31 @@ runs:
           caches/keyrings
         cache-disabled: ${{ inputs.cache != 'true' }}
         cache-read-only: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    - id: clock
+      if: inputs.cache == 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      shell: bash
+      run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+    # GitHub scopes these immutable entries to refs/pull/<number>/merge.
+    # The job prefix allows fallback after another push to this PR.
+    - id: tasks
+      if: inputs.cache == 'true' && github.event_name == 'pull_request'
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: |
+          .gradle/main-cache
+          !.gradle/main-cache/*.lock
+          !.gradle/main-cache/gc.properties
+          !.gradle/main-cache/seed
+        key: tasks-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ github.event.pull_request.number }}-${{ github.sha }}
+        restore-keys: |
+          tasks-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ github.event.pull_request.number }}-
+    - name: Seed task outputs independently of Gradle User Home
+      if: steps.clock.outcome == 'success'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        START: ${{ steps.clock.outputs.start }}
+        EXACT: ${{ steps.tasks.outputs.cache-hit }}
+      run: |
+        echo "ORG_GRADLE_PROJECT_taskCacheDir=$GITHUB_WORKSPACE/.gradle/main-cache" >> "$GITHUB_ENV"
+        python3 .scripts/github/task_cache.py ci
