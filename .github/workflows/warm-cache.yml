@@ -2,7 +2,7 @@ name: Share verified Gradle outputs
 on:
   push:
     branches: [main]
-    paths: ['**/*.kt', '**/*.kts', 'gradle/**', 'gradle.properties', '**/src/**', '.github/workflows/warm-cache.yml']
+    paths: ['**/*.kt', '**/*.kts', 'gradle/**', 'gradle.properties', '**/src/**', '.github/workflows/warm-cache.yml', '.github/actions/gradle/**', '.scripts/github/task_cache.py']
 permissions:
   contents: read
 concurrency:
