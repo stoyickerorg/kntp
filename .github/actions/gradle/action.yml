@@ -52,3 +52,10 @@ runs:
       run: |
         echo "ORG_GRADLE_PROJECT_taskCacheDir=$GITHUB_WORKSPACE/.gradle/main-cache" >> "$GITHUB_ENV"
         python3 .scripts/github/task_cache.py ci
+    - name: Record Gradle task reuse on the hosted runner
+      if: inputs.cache == 'true'
+      shell: bash
+      run: |
+        init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+        mkdir -p "$init_dir"
+        cp "$GITHUB_ACTION_PATH/task-metrics.init.gradle" "$init_dir/kntp-metrics.init.gradle"
