@@ -1,0 +1,53 @@
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskSuccessResult
+import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+
+// Use Gradle's execution events so console formatting cannot affect the counts.
+abstract class TaskMetrics implements BuildService<TaskMetrics.Params>, OperationCompletionListener, AutoCloseable {
+    interface Params extends BuildServiceParameters {
+        RegularFileProperty getSummary()
+    }
+
+    private final AtomicInteger restored = new AtomicInteger()
+    private final AtomicInteger executed = new AtomicInteger()
+    private final AtomicInteger current = new AtomicInteger()
+
+    void onFinish(org.gradle.tooling.events.FinishEvent event) {
+        def result = event.result
+        if (result instanceof TaskSuccessResult) {
+            if (result.fromCache) restored.incrementAndGet()
+            else if (result.upToDate) current.incrementAndGet()
+            else executed.incrementAndGet()
+        }
+    }
+
+    void close() {
+        int hits = restored.get()
+        int total = hits + executed.get()
+        String share = total ? String.format(Locale.ROOT, '%.1f%%', 100.0 * hits / total) : 'n/a'
+        parameters.summary.get().asFile << """
+### Gradle task reuse
+Restored **${hits}** of **${total}** executed or restored tasks (${share}).
+Executed ${executed.get()} · Already up to date ${current.get()}.
+Gradle task events include lifecycle and non-cacheable work. Skipped and failed tasks are excluded.
+"""
+    }
+}
+
+abstract class RegisterMetrics implements Plugin<Gradle> {
+    @Inject abstract BuildEventsListenerRegistry getEvents()
+
+    void apply(Gradle build) {
+        if (build.parent != null) return
+        def report = build.sharedServices.registerIfAbsent('kntpTaskMetrics', TaskMetrics) {
+            parameters.summary.set(new File(System.getenv('GITHUB_STEP_SUMMARY')))
+        }
+        events.onTaskCompletion(report)
+    }
+}
+
+apply plugin: RegisterMetrics
