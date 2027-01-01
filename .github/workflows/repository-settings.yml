@@ -1,0 +1,43 @@
+name: Apply repository settings
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/merge-policy.json
+      - .github/rulesets/**
+      - .github/workflows/repository-settings.yml
+      - .scripts/github/apply-ruleset.sh
+      - .scripts/github/merge_policy.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-settings
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.repository == 'stoyickerorg/kntp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Check target and credentials
+        run: |
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.repository == $repo' .github/merge-policy.json
+          if [[ "$HAS_TOKEN" != true ]]; then
+            echo "::error::Set the REPOSITORY_ADMIN_TOKEN Actions secret and rerun this workflow."
+            exit 1
+          fi
+        env:
+          HAS_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN != '' }}
+      - name: Apply settings
+        env:
+          GH_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN }}
+        run: bash .scripts/github/apply-ruleset.sh
