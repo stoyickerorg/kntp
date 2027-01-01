@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: repository-settings
@@ -28,16 +29,15 @@ jobs:
         with:
           ref: refs/heads/main
           persist-credentials: false
-      - name: Check target and credentials
-        run: |
-          jq -e --arg repo "$GITHUB_REPOSITORY" '.repository == $repo' .github/merge-policy.json
-          if [[ "$HAS_TOKEN" != true ]]; then
-            echo "::error::Set the REPOSITORY_ADMIN_TOKEN Actions secret and rerun this workflow."
-            exit 1
-          fi
-        env:
-          HAS_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN != '' }}
+      - name: Check target
+        run: jq -e --arg repo "$GITHUB_REPOSITORY" '.repository == $repo' .github/merge-policy.json
+      - name: Authenticate as stoyickerorg-codex
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        with:
+          client-id: Iv23liSAG13snpsfJ5fV
+          permission-administration: write
       - name: Apply settings
         env:
-          GH_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: bash .scripts/github/apply-ruleset.sh
