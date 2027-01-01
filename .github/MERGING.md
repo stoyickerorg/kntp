@@ -4,11 +4,11 @@ The **Apply repository settings** workflow applies the latest main policy
 when the policy, rulesets, workflow or reconciliation code changes on main.
 Run it manually on main to retry or restore settings after a manual edit.
 
-Before merging, set the Actions secret `REPOSITORY_ADMIN_TOKEN` to a
-fine-grained token owned by an administrator, scoped to this repository
-with **Administration: Read and write**. The built-in token cannot change
-repository settings. Review workflow and script changes carefully since
-they can use this credential. Rotate the secret before the token expires.
+The workflow requests a short-lived stoyickerorg-codex installation token
+with repository Administration write access using GitHub Actions OIDC.
+Restrict the App federation policy to this repository, refs/heads/main
+and .github/workflows/repository-settings.yml on main. The client ID
+is public. Review changes to the workflow and policy scripts carefully.
 
 Run `.scripts/github/apply-ruleset.sh --check` from a trusted checkout to
 compare repository merge settings and the two managed rulesets with GitHub.
