@@ -4,11 +4,25 @@ A Kotlin Multiplatform SNTP client with a Swift API.
 
 ## Quick start
 
+Replace `VERSION` with a [release version](https://github.com/stoyickerorg/kntp/releases).
 Create one `SynchronizedSNTPClient` to start polling automatically. Reuse it for
 subsequent reads and stop synchronization when you no longer need it.
 
 <details name="quick-start" open>
-<summary><strong>Kotlin</strong></summary>
+<summary><strong>Kotlin · Gradle</strong></summary>
+
+**Install** the dependency from Maven Central in your app's `dependencies` block
+or in `commonMain.dependencies` for Kotlin Multiplatform.
+
+```kotlin
+implementation("io.github.stoyicker.kntp:kntp:VERSION")
+```
+
+On Linux, use the same Kotlin API and Gradle dependency for JVM and native apps.
+For Kotlin/Native, Gradle selects the variant for `linuxX64()` or `linuxArm64()`.
+Both native targets require glibc.
+
+**Read the network time**
 
 ```kotlin
 import io.github.stoyicker.kntp.NTPServer
@@ -27,7 +41,22 @@ suspend fun printNetworkTime() {
 </details>
 
 <details name="quick-start">
-<summary><strong>Swift</strong></summary>
+<summary><strong>Swift · Swift Package Manager</strong></summary>
+
+**Install** on Apple platforms with Swift 6.2 or newer. In `Package.swift`,
+add this entry to the package's `dependencies` array.
+
+```swift
+.package(url: "https://github.com/stoyickerorg/kntp.git", from: "VERSION")
+```
+
+Add the product to your target's `dependencies` array.
+
+```swift
+.product(name: "KNTP", package: "kntp")
+```
+
+**Read the network time**
 
 ```swift
 import KNTP
@@ -49,32 +78,6 @@ use `client.currentEpochTime` and handle a missing estimate.
 
 To control when polling starts, create an `SNTPClient` instead and call
 `enableSynchronization()` when ready.
-
-## Install
-
-<details name="install" open>
-<summary><strong>Gradle</strong></summary>
-
-Add the Maven Central dependency to your app or to `commonMain.dependencies`
-in a Kotlin Multiplatform project. Replace `VERSION` with a
-[release version](https://github.com/stoyickerorg/kntp/releases).
-
-```kotlin
-implementation("io.github.stoyicker.kntp:kntp:VERSION")
-```
-
-For Kotlin/Native on Linux, Gradle selects the matching variant for
-`linuxX64()` or `linuxArm64()`. Both require glibc.
-
-</details>
-
-<details name="install">
-<summary><strong>Swift Package Manager</strong></summary>
-
-In Xcode, add `https://github.com/stoyickerorg/kntp.git` as a package dependency
-and select the `KNTP` product for your target. Requires Swift 6.2 or newer.
-
-</details>
 
 [Sample apps](samples) · [Supported targets](COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md)
 
