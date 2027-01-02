@@ -1,11 +1,14 @@
 # kntp
 
-A Kotlin multiplatform implementation of an SNTP client.
+A Kotlin Multiplatform SNTP client with a Swift API.
 
 ## Quick start
 
 Create one `SynchronizedSNTPClient` to start polling automatically. Reuse it for
 subsequent reads and stop synchronization when you no longer need it.
+
+<details name="quick-start" open>
+<summary><strong>Kotlin</strong></summary>
 
 ```kotlin
 import io.github.stoyicker.kntp.NTPServer
@@ -21,11 +24,10 @@ suspend fun printNetworkTime() {
 }
 ```
 
-The first read can wait indefinitely while offline. For an immediate answer,
-use `client.currentEpochTime` and handle a missing estimate.
+</details>
 
-<details>
-<summary>Show the Swift equivalent</summary>
+<details name="quick-start">
+<summary><strong>Swift</strong></summary>
 
 ```swift
 import KNTP
@@ -41,6 +43,9 @@ if let time = client.currentEpochTime {
 ```
 
 </details>
+
+The first read can wait indefinitely while offline. For an immediate answer,
+use `client.currentEpochTime` and handle a missing estimate.
 
 To control when polling starts, create an `SNTPClient` instead and call
 `enableSynchronization()` when ready.
