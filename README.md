@@ -52,16 +52,29 @@ To control when polling starts, create an `SNTPClient` instead and call
 
 ## Install
 
-Replace `VERSION` with a [release version](https://github.com/stoyickerorg/kntp/releases).
+<details name="install" open>
+<summary><strong>Gradle</strong></summary>
 
-**Gradle** · Add the dependency from Maven Central to your app or shared source set.
+Add the Maven Central dependency to your app or to `commonMain.dependencies`
+in a Kotlin Multiplatform project. Replace `VERSION` with a
+[release version](https://github.com/stoyickerorg/kntp/releases).
 
 ```kotlin
 implementation("io.github.stoyicker.kntp:kntp:VERSION")
 ```
 
-**Swift Package Manager** · Add `https://github.com/stoyickerorg/kntp.git`
-in Xcode and select the `KNTP` product for your target. Requires Swift 6.2 or newer.
+For Kotlin/Native on Linux, Gradle selects the matching variant for
+`linuxX64()` or `linuxArm64()`. Both require glibc.
+
+</details>
+
+<details name="install">
+<summary><strong>Swift Package Manager</strong></summary>
+
+In Xcode, add `https://github.com/stoyickerorg/kntp.git` as a package dependency
+and select the `KNTP` product for your target. Requires Swift 6.2 or newer.
+
+</details>
 
 [Sample apps](samples) · [Supported targets](COMPATIBILITY.md) · [Contributing](CONTRIBUTING.md)
 
