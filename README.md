@@ -61,12 +61,10 @@ Add the product to your target's `dependencies` array.
 ```swift
 import KNTP
 
-let client = SynchronizedSNTPClient(NTPServer(hostName: "time.google.com"))
-defer { client.disableSynchronization() }
+func printNetworkTime() async throws {
+    let client = SynchronizedSNTPClient(NTPServer(hostName: "time.google.com"))
+    defer { client.disableSynchronization() }
 
-if let time = client.currentEpochTime {
-    print(time)
-} else {
     print(try await client.epochTime())
 }
 ```
