@@ -5,6 +5,11 @@ rootProject.name = "kntp"
 
 pluginManagement {
   repositories {
+    // The Plugin Portal's 1.10.3 JAR and module differ from the signed Central files.
+    exclusiveContent {
+      forRepository { mavenCentral() }
+      filter { includeModule("org.jetbrains.compose", "compose-gradle-plugin") }
+    }
     google()
     gradlePluginPortal()
     mavenCentral()
