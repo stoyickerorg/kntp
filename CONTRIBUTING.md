@@ -34,21 +34,27 @@ stale state, use `--no-build-cache --no-configuration-cache --rerun-tasks`.
 
 ### Dependency verification
 
-The root build checks downloaded artifacts and metadata against SHA-256
-checksums in `gradle/verification-metadata.xml`. For an intentional dependency
-or plugin update, regenerate both the regular and CodeQL dependency sets:
+The root build verifies downloaded artifacts and metadata using SHA-256
+and OpenPGP. Gradle uses the public keys in `gradle/verification-keyring.keys`
+with key servers disabled. Keep checksums for unsigned artifacts and for
+signed files whose signatures may be unavailable.
+
+For an intentional update, refresh the regular and CodeQL dependency sets.
+In PowerShell, quote the comma-separated argument.
 
 ```sh
-./gradlew --write-verification-metadata sha256 help
-./gradlew -Pcodeql --write-verification-metadata sha256 help
-git diff -- gradle/verification-metadata.xml
+./gradlew --write-verification-metadata 'pgp,sha256' help
+./gradlew -Pcodeql --write-verification-metadata 'pgp,sha256' help
+git diff -- gradle/verification-metadata.xml gradle/verification-keyring.keys
 ```
 
 For dependencies resolved only during a task, run that task with the same
-write flag on the affected platform. Check new hashes against independent
-publisher information where available. Investigate changed hashes for an
-existing artifact before trusting them. Rerun the affected checks without
-the write flag and commit the reviewed metadata with the update.
+write flag on the affected platform. Review generated trust rules and check
+new hashes against independent publisher information where available.
+Confirm a new signer's full fingerprint independently before adding its
+armored public key. Scope trust to the relevant group or module. Investigate
+signature failures, ignored keys and changed checksums before committing.
+Rerun the affected checks without the write flag.
 
 ### Optional shared cache
 
