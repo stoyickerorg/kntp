@@ -32,6 +32,24 @@ Local Gradle builds reuse configuration and task outputs and run independent
 projects in parallel. Adjust `--max-workers` for available memory. To diagnose
 stale state, use `--no-build-cache --no-configuration-cache --rerun-tasks`.
 
+### Dependency verification
+
+The root build checks downloaded artifacts and metadata against SHA-256
+checksums in `gradle/verification-metadata.xml`. For an intentional dependency
+or plugin update, regenerate both the regular and CodeQL dependency sets:
+
+```sh
+./gradlew --write-verification-metadata sha256 help
+./gradlew -Pcodeql --write-verification-metadata sha256 help
+git diff -- gradle/verification-metadata.xml
+```
+
+For dependencies resolved only during a task, run that task with the same
+write flag on the affected platform. Check new hashes against independent
+publisher information where available. Investigate changed hashes for an
+existing artifact before trusting them. Rerun the affected checks without
+the write flag and commit the reviewed metadata with the update.
+
 ### Optional shared cache
 
 With Python 3 and an authenticated GitHub CLI, run
